@@ -62,11 +62,12 @@ class PageCache
     public static function key(Request $request): string
     {
         $stamp = Cache::store('file')->get('site:version', 0);
-        foreach (glob(resource_path('pages/*.html')) ?: [] as $f) {
+        foreach (array_merge(glob(resource_path('pages/*.html')) ?: [], glob(resource_path('pages/en/*.html')) ?: []) as $f) {
             $stamp .= '|'.filemtime($f);
         }
 
-        return 'page:'.md5(rtrim((string) config('app.url'), '/').'/'.ltrim($request->path(), '/').'|'.$stamp);
+        // getPathInfo() garde la barre finale : « /en » (redirigé vers « /en/ ») et « /en/ » ont chacun leur copie
+        return 'page:'.md5(rtrim((string) config('app.url'), '/').'/'.ltrim($request->getPathInfo(), '/').'|'.$stamp);
     }
 
     /** À appeler quand le contenu du site change (admin → Contenu). */

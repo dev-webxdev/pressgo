@@ -8,6 +8,11 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 /** true dans l'app Windows (Tauri), false dans un navigateur. */
 export const APP = '__TAURI_INTERNALS__' in window;
 
+/** true sur les pages anglaises (dossier en/, <html lang="en">). Le choix FR / EN est fait par lang.js. */
+export const EN = document.documentElement.lang === 'en';
+/** Texte selon la langue de la page : tr('Bonjour', 'Hello'). */
+export const tr = (fr, en) => (EN ? en : fr);
+
 /** Réglages gardés sur l'appareil. Ne plante jamais (navigation privée, stockage bloqué). */
 export const local = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },

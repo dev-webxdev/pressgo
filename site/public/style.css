@@ -61,6 +61,9 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .theme-btn{width:32px;height:32px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);display:inline-grid;place-items:center;color:var(--txt2);font-size:15px}
 .theme-btn:hover{color:var(--txt);border-color:var(--line2)}
 .theme-btn span{display:none}
+/* FR / EN : petit lien discret à côté du thème (ouvre la même page dans l'autre langue, voir lang.js) */
+.lang-btn{height:32px;min-width:32px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:inline-grid;place-items:center;color:var(--txt2);font-size:12px;font-weight:600;letter-spacing:.03em}
+.lang-btn:hover{color:var(--txt);border-color:var(--line2)}
 
 /* ---------- En-tête ---------- */
 .hd{position:sticky;top:0;z-index:20;transition:background .3s,box-shadow .3s}
@@ -113,6 +116,8 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .ann.resume:not([hidden]) + .ann{display:none}
 .hero h1{font-size:46px;line-height:1.12;letter-spacing:-.035em;font-weight:600;margin:22px auto 0;max-width:16ch}
 /* le mot en couleur a sa propre ligne : le titre ne bouge jamais, le mot glisse de bas en haut */
+/* titre anglais (« Your photos, ready to ») plus long : sur une ligne, ou coupé en parts égales */
+html[lang=en] .hero h1{max-width:22ch;text-wrap:balance}
 .hero h1 em{display:block;height:1.2em;overflow:hidden;font-style:normal;color:var(--acc)}
 .hero h1 em span{display:inline-block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity .35s,transform .35s cubic-bezier(.4,0,.2,1)}
 .hero h1 em span.part{opacity:0;transform:translateY(-70%)}

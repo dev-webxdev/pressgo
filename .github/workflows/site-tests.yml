@@ -52,7 +52,7 @@ jobs:
         working-directory: .
         run: |
           node windows/copy-web.mjs
-          for f in index.html contact.html app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js pdf-merge.js pdf-raster.js vendor/pdfjs.min.js vendor/pdfjs.worker.min.js vendor/pdf-lib.min.js; do
+          for f in index.html contact.html en/index.html en/contact.html lang.js manifest-en.webmanifest app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js pdf-merge.js pdf-raster.js vendor/pdfjs.min.js vendor/pdfjs.worker.min.js vendor/pdf-lib.min.js; do
             test -f "windows/dist/$f" || { echo "::error::windows/dist/$f manquant"; exit 1; }
           done
           for f in sw.js index.php statistiques.html; do
@@ -86,7 +86,7 @@ jobs:
           once() { n=$(echo "$2" | grep -c "^$3:" || true); [ "$n" = 1 ] || { echo "::error::$1 : en-tête $3 présent $n fois"; echo "$2"; fail=1; }; }
           csp="content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval' blob:"
 
-          for p in / /index.html /contact.html; do
+          for p in / /index.html /contact.html /en/ /en/index.html /en/contact.html; do
             r=$(get "$p"); has "$p" "$r" "http/1.1 200"; has "$p" "$r" "$csp"; has "$p" "$r" "cache-control: no-cache"
             has "$p" "$r" "x-content-type-options: nosniff"; has "$p" "$r" "referrer-policy: no-referrer"
             has "$p" "$r" "strict-transport-security: max-age=31536000"; once "$p" "$r" "content-security-policy"
@@ -104,6 +104,9 @@ jobs:
           r=$(get /statistiques.html); has statistiques "$r" "http/1.1 301"; has statistiques "$r" "location: /admin/statistiques"
           r=$(get /.env); echo "$r" | grep -q "http/1.1 \(403\|404\)" || { echo "::error::.env ne doit pas être servi"; fail=1; }
           curl -s http://localhost:8080/ | grep -q 'Tes photos, prêtes à' || { echo "::error::accueil sans son titre"; fail=1; }
+          curl -s http://localhost:8080/en/ | grep -q 'Your photos, ready to' || { echo "::error::accueil anglais sans son titre"; fail=1; }
+          r=$(get /en); has "/en" "$r" "http/1.1 301"; has "/en" "$r" "location: /en/"
+          r=$(get /lang.js); has /lang.js "$r" "http/1.1 200"
 
           # base de données (comme la commande de Coolify après la mise en ligne), puis l'espace admin
           docker exec site php artisan migrate --force

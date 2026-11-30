@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact us · PressGo</title>
+<meta name="description" content="A problem, an idea, a question about PressGo? Write to us.">
+<meta name="theme-color" content="#ffffff">
+<link rel="alternate" hreflang="fr" href="https://pressgo.webxdev.cloud/contact.html">
+<link rel="alternate" hreflang="en" href="https://pressgo.webxdev.cloud/en/contact.html">
+<link rel="alternate" hreflang="x-default" href="https://pressgo.webxdev.cloud/contact.html">
+<link rel="manifest" href="../manifest-en.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script src="../lang.js"></script>
+<script src="../theme.js"></script>
+<script type="module" src="../contact.js"></script>
+</head>
+<body>
+<header class="hd solid" id="hd">
+  <div class="hd-in">
+    <div class="hd-l"><a class="logo" href="./" aria-label="PressGo, home"><img src="../icon.svg" alt="" width="34" height="34"><span>PressGo</span></a></div>
+    <nav class="hd-nav" aria-label="PressGo"><a href="./#comment">How it works</a><a href="./#faq">Questions</a></nav>
+    <div class="hd-r">
+      <a class="btn l sm hd-contact" href="contact.html" aria-current="page" aria-label="Found a bug? Got an idea?"><span class="tl-long">Found a bug? Got an idea?</span><span class="tl-short">A bug?</span></a>
+      <a class="lang-btn" href="../contact.html" hreflang="fr" lang="fr" data-lang="fr" title="Version française" aria-label="Version française">FR</a>
+      <button type="button" class="theme-btn" id="themeBtn">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main class="contact">
+  <div class="halo" aria-hidden="true"></div>
+  <a class="back" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to the converter</a>
+
+  <section class="c-hero">
+    <h1>Contact us</h1>
+    <p>A problem, an idea, a question? A real person reads every message.</p>
+  </section>
+
+  <form class="contact-card" id="form" novalidate>
+    <fieldset>
+      <legend><h2>What is it about?</h2></legend>
+      <div class="kinds" role="radiogroup" aria-label="Message topic" id="kinds">
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="bug"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/></svg></span><b>Something doesn’t work</b><small>A photo that won’t go through, a stuck button…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="idea"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>I have an idea</b><small>A format, a tool, an improvement…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="question"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></span><b>I have a question</b><small>How to do something, where my files are…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="other"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>Something else</b><small>A thank-you is always nice too.</small></button>
+      </div>
+    </fieldset>
+
+    <div class="field" id="bugHelp" hidden>
+      <p class="tip">To help us fix it fast, tell us <strong>what you did</strong>, <strong>what happened</strong>, and the <strong>type of photo</strong> (iPhone, screenshot…).</p>
+    </div>
+
+    <label class="field">
+      <span class="lbl">Your message</span>
+      <textarea id="msg" rows="6" maxlength="1500" placeholder="Write here, in your own words."></textarea>
+      <span class="err" id="msgErr" hidden>Write a few words before sending.</span>
+    </label>
+
+    <label class="field">
+      <span class="lbl">Your email <span class="muted">(optional, so we can reply)</span></span>
+      <input type="email" id="email" autocomplete="email" placeholder="you@example.com">
+      <span class="err" id="emailErr" hidden>This address doesn’t look complete. Check it, or leave the field empty.</span>
+    </label>
+
+    <label class="inline" id="techWrap" hidden><input type="checkbox" id="tech" checked> <span>Add my browser info <span class="muted">(helps find the problem, nothing personal)</span></span></label>
+    <p class="tech-preview" id="techPreview" hidden></p>
+
+    <input class="sr" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave empty">
+    <button type="submit" class="btn cta-big" id="send">Send my message</button>
+    <p class="note center">The message is sent directly, without opening your email app. Your address is only used to reply to you.</p>
+  </form>
+
+  <section class="sent" id="sent" hidden tabindex="-1">
+    <span class="ok-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+    <h2>Message sent, thank you!</h2>
+    <p>It arrived safely. If you left your email, you’ll get a reply as soon as possible.</p>
+    <div class="row-actions"><a class="btn l sm" href="./">Back to the converter</a><button type="button" class="btn l sm" id="again">Write another message</button></div>
+  </section>
+
+  <section class="fallback" id="fallback" hidden aria-live="polite">
+    <h2 id="sendErr">The message wasn’t sent.</h2>
+    <p>Send it by email to <a id="mailLink" href="#"></a> (your message is already in the link), or copy it.</p>
+    <div class="row-actions"><button type="button" class="btn l sm" id="copy">Copy my message</button><button type="button" class="btn l sm" id="copyAddr">Copy the address</button></div>
+  </section>
+
+  <section class="small-faq">
+    <h2>Before you write, the answer may be here</h2>
+    <details><summary>My iPhone photo won’t go through</summary><p>Choose “iPhone photos”. If it still doesn’t work, use an up-to-date Chrome or Safari, then write to us with your iPhone model.</p></details>
+    <details><summary>Where are my files?</summary><p>On a computer: in the “Downloads” folder. On iPhone: the “Files” app, then “Downloads”.</p></details>
+    <details><summary>Are my photos sent anywhere?</summary><p>No. Everything happens on your device. Only this message is sent, when you click “Send”.</p></details>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="w foot-in"><span>PressGo is a <strong>webXdev</strong> tool: free, no ads and no account.</span>
+    <nav aria-label="webXdev"><a href="#">All webXdev tools</a><a href="#">Why webXdev?</a><a href="contact.html" aria-current="page">Found a bug? Got an idea?</a></nav></div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="toast-ico" aria-hidden="true"></span><span class="toast-msg" id="toastMsg"></span><button type="button" class="toast-x" id="toastX" aria-label="Close message">×</button></div>
+</body>
+</html>

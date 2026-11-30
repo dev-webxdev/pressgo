@@ -1,7 +1,7 @@
 // Accueil : schéma animé « Flux » (les 5 cas à gauche, la boîte « Ton choix » au centre, les photos prêtes à droite),
 // apparitions douces au défilement et en-tête qui se floute. Rien n'est envoyé : c'est une simple démonstration.
 // Survol de la liste des cas : le défilement automatique se met en pause (rien ne bouge). Clic : on choisit ce cas.
-import { $ } from './common.js';
+import { $, EN, tr } from './common.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
@@ -14,6 +14,15 @@ export const CAS = [
   { id: 'pdf', mot: 'imprimer', choix: 'Fusionner en un PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['documents.pdf', 'page 2', 'page 3'], g: '✓ 3 fichiers → 1 PDF' },
   { id: 'other', mot: 'partager', choix: 'Changer le format', regle: 'Format : <b>JPG</b>', noms: ['logo.jpg', 'capture.jpg', 'icone.jpg'], g: '✓ PNG → JPG' },
 ];
+// Pages anglaises : mêmes cas, textes en anglais (le mot en couleur suit le titre anglais « ready to send »).
+const CAS_EN = {
+  iphone: { mot: 'send', choix: 'iPhone → JPG', regle: 'Format: <b>JPG</b>', g: '✓ HEIC → JPG' },
+  mail: { mot: 'send', choix: 'Shrink', regle: 'Each photo: <b>under 1 MB</b>', noms: ['holiday.jpg', 'beach.jpg', 'dinner.jpg'], g: '✓ 8.4 MB → 0.9 MB' },
+  pdfsmall: { mot: 'upload', choix: 'Shrink a PDF', regle: 'The PDF will be: <b>under 2 MB</b>', noms: ['application.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 MB → 1.8 MB' },
+  pdf: { mot: 'print', choix: 'Merge into one PDF', regle: 'Result: <b>1 PDF</b>', g: '✓ 3 files → 1 PDF' },
+  other: { mot: 'share', choix: 'Change format', regle: 'Format: <b>JPG</b>', noms: ['logo.jpg', 'screenshot.jpg', 'icon.jpg'] },
+};
+if (EN) CAS.forEach((c) => Object.assign(c, CAS_EN[c.id]));
 // Le mot en couleur du titre ne change que s'il fait partie de ces mots (le titre est modifiable dans l'admin).
 const MOTS = new Set(CAS.map((c) => c.mot));
 
@@ -69,7 +78,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
       sh.querySelector('b').textContent = f.name;
       const ph = sh.querySelector('.ph');
       ph.style.backgroundImage = f.url ? `url("${f.url}")` : ''; ph.textContent = f.url ? '' : (f.label || '');
-      const sm = sh.querySelector('small'); if (sm) sm.textContent = 'à préparer';
+      const sm = sh.querySelector('small'); if (sm) sm.textContent = tr('à préparer', 'to do');
     }
   }
   function choisir(i) {
@@ -143,7 +152,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
         sheets.forEach((sh) => {
           sh.style.display = ''; sh.classList.remove('vraie');
           const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
-          const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
+          const sm = sh.querySelector('small'); if (sm) sm.textContent = tr('✓ prête', '✓ ready');
         });
         const k = Math.max(0, cur); cur = -1; choisir(k); return;
       }

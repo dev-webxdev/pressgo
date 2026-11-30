@@ -55,7 +55,7 @@ export function initFlux({ onPick, onDropClick }) {
     if (!MOTS.has(mot.textContent.trim())) mot = null; // titre personnalisé : on n'y touche pas
   }
 
-  let cur = -1, timer = 0, paused = false, shown = true, motTimer = 0, outTimer = 0;
+  let cur = -1, timer = 0, paused = false, shown = true, hold = false, motTimer = 0, outTimer = 0;
   function choisir(i) {
     if (i === cur) return;
     cur = i;
@@ -91,7 +91,7 @@ export function initFlux({ onPick, onDropClick }) {
     }, reduce ? 0 : 1100);
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
-  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && !hold && shown && !document.hidden) timer = setInterval(suivant, 3600); }
   // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
   for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
     el.addEventListener('mouseenter', () => { paused = true; auto(); });
@@ -110,5 +110,7 @@ export function initFlux({ onPick, onDropClick }) {
   return {
     show,
     visible(on) { shown = on; auto(); },
+    /** Photos déposées sur l'accueil : la boîte du centre propose les choix, l'animation s'arrête. */
+    ask(on) { hold = on; $('#fluxCentre').classList.toggle('asking', on); auto(); },
   };
 }

@@ -316,6 +316,54 @@ function setView(app, { replace = false, push = true } = {}) {
   if (push && !app && location.hash === '#outil') history.pushState(null, '', location.pathname + location.search);
   if (app !== was) scrollTo(0, 0);
 }
+// ---------- Accueil : on dépose d'abord, on choisit quoi faire ensuite ----------
+let pendingHome = [], thumbUrls = [];
+const onHome = () => !document.body.classList.contains('mode-app');
+/** Fichiers reçus (choix, glisser-déposer, coller) : sur l'accueil on demande quoi en faire, dans l'appli on ajoute. */
+function intake(list) {
+  if (!onHome()) return addFiles(list);
+  const ok = (list || []).filter((x) => x && x.file && (isImage(x.file) || isPdf(x.file)));
+  if (!ok.length) return addFiles(list); // rien d'utilisable : l'appli affiche son message habituel
+  pendingHome.push(...ok);
+  askHome();
+  return 'asked';
+}
+function askHome() {
+  const files = pendingHome.map((x) => x.file), n = files.length;
+  const pdfs = files.filter(isPdf).length, heic = files.some(isHeic);
+  const nom = pdfs === n ? 'PDF' : pdfs ? 'fichiers' : 'photo' + (n > 1 ? 's' : '');
+  $('#askCount').textContent = `${n} ${nom}`;
+  $('#askVerb').textContent = n > 1 ? ' ajoutés' : pdfs === n ? ' ajouté' : ' ajoutée';
+  if (n > 1 && pdfs !== n && !pdfs) $('#askVerb').textContent = ' ajoutées';
+  // miniatures (6 au plus) ; HEIC et PDF : une étiquette, le navigateur ne sait pas toujours les afficher
+  thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = [];
+  $('#askThumbs').innerHTML = files.slice(0, 6).map((f) => {
+    if (isPdf(f)) return '<span>PDF</span>';
+    if (isHeic(f)) return '<span>HEIC</span>';
+    const u = URL.createObjectURL(f); thumbUrls.push(u);
+    return `<span style="background-image:url('${u}')"></span>`;
+  }).join('') + (n > 6 ? `<span class="plus">+${n - 6}</span>` : '');
+  // les choix possibles, le plus probable en premier et mis en avant
+  const ids = pdfs === n ? ['pdfsmall'] : [...(heic ? ['iphone'] : []), 'mail', 'pdf', 'other', ...(heic ? [] : ['iphone'])];
+  const conseil = pdfs === n ? 'pdfsmall' : heic ? 'iphone' : 'mail';
+  $('#askList').innerHTML = ids.map((id) => {
+    const it = INTENTS.find((i) => i.id === id);
+    return `<button type="button" role="listitem" data-ask="${id}" class="${id === conseil ? 'conseil' : ''}"><i aria-hidden="true"></i><span>${esc(it.side)}<small>${esc(it.small)}</small></span>${id === conseil ? '<em>conseillé</em>' : ''}</button>`;
+  }).join('');
+  $('#askList').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => chooseHome(b.dataset.ask); });
+  $('#homeAsk').hidden = false;
+  flux.show(conseil); flux.ask(true);
+  $('#fluxCentre').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+}
+function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = []; }
+function chooseHome(id) {
+  const list = pendingHome.splice(0);
+  closeAsk();
+  openCase(id); setView(true);
+  if (list.length) addFiles(list);
+}
+function cancelHome() { pendingHome = []; closeAsk(); }
+
 function openCase(id) {
   const it = INTENTS.find((i) => i.id === id);
   if (it && S.intent !== id) { S.intent = it.id; S.size = it.size; S.manual = !!it.manual; changed(); }
@@ -654,8 +702,9 @@ function bind() {
 
   // Accueil ↔ appli
   flux = initFlux({
-    onPick: (id) => { openCase(id); setView(true); },
-    onDropClick: (id) => openCase(id), // la fenêtre de choix s'ouvre juste après, avec le bon type de fichiers
+    onPick: (id) => { if (pendingHome.length) return chooseHome(id); openCase(id); setView(true); },
+    // depuis l'accueil, on ne choisit pas encore de cas : la fenêtre accepte photos et PDF, on demande quoi faire après
+    onDropClick: () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; },
   });
   flux.show(S.intent);
   $('#heroCta').onclick = () => setView(true);
@@ -670,7 +719,8 @@ function bind() {
   });
   addEventListener('popstate', () => setView(location.hash === '#outil', { push: false }));
 
-  $('#pick').onchange = (e) => { addFiles([...e.target.files].map((file) => ({ file, dir: '' }))); e.target.value = ''; };
+  $('#pick').onchange = (e) => { intake([...e.target.files].map((file) => ({ file, dir: '' }))); e.target.value = ''; };
+  $('#askCancel').onclick = cancelHome;
 
   // Glisser-déposer : un grand voile sur toute la page montre que le site « attrape » les photos.
   const drop = $('#drop'), veil = $('#dragVeil');
@@ -695,7 +745,7 @@ function bind() {
     // Petit « bond » de la zone et défilement vers la liste : on voit que c'est parti.
     drop.classList.remove('caught'); void drop.offsetWidth; drop.classList.add('caught');
     const before = items.length;
-    try { await addFiles(await entriesFromDrop(e.dataTransfer)); }
+    try { if (await intake(await entriesFromDrop(e.dataTransfer)) === 'asked') return; }
     catch { toast(`Ce dossier n’a pas pu être lu (dossier protégé ?). Essaie avec « ${pdfMode() ? 'Choisir mes PDF' : 'Choisir mes photos'} ».`, 'err'); return; }
     if (items.length > before) $('#files').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   });
@@ -704,7 +754,7 @@ function bind() {
     const files = [...(e.clipboardData?.files || [])];
     if (!files.length) return;
     const stamp = dateForName(null, Date.now());
-    addFiles(files.map((f, i) => ({ file: f.name && f.name !== 'image.png' ? f : new File([f], `capture-${stamp}${i ? '_' + (i + 1) : ''}.png`, { type: f.type, lastModified: Date.now() }), dir: '' })));
+    intake(files.map((f, i) => ({ file: f.name && f.name !== 'image.png' ? f : new File([f], `capture-${stamp}${i ? '_' + (i + 1) : ''}.png`, { type: f.type, lastModified: Date.now() }), dir: '' })));
   });
 
   $('#album').oninput = (e) => { S.album = e.target.value; saveSettings(); renderDialog(); };

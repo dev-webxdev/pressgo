@@ -263,7 +263,9 @@ async function addFiles(list, opts = {}) {
   }
   unsaved = true;
   renderList();
-  setView(true, { replace: !!opts.restored }); // des fichiers ajoutés depuis l'accueil : on passe sur l'appli
+  // des fichiers ajoutés depuis l'accueil : on passe sur l'appli ; ceux repris au chargement ne changent pas de page
+  if (!opts.restored) setView(true);
+  else showResume();
   queue.push(...accepted.filter(fits)); pump();
   if (!opts.restored && pdfMode()) {
     const n = accepted.filter(fits).length, off = accepted.length - n;
@@ -779,6 +781,15 @@ function clearSaved() {
   clearTimeout(syncTimer);
   syncChain = syncChain.then(() => store.clear(stored)).catch(() => {});
 }
+// Bandeau de l'accueil « Tu as X photos en cours · Reprendre » : un clic ouvre l'appli
+function showResume(n = items.length, what) {
+  const el = document.getElementById('resumeHome');
+  if (!el || !n) return;
+  what = what || savedNoun(items.map((x) => x.file), n);
+  el.querySelector('b').textContent = `${n} ${what}`;
+  el.hidden = false;
+  el.onclick = () => { el.hidden = true; setView(true); };
+}
 async function restore() {
   persistOK = await store.available();
   if (!persistOK) return;
@@ -793,7 +804,7 @@ async function restore() {
   $('#restoreText').innerHTML = `Tu avais <strong>${n} ${what}</strong> en cours la dernière fois. Tu veux ${n > 1 ? 'les' : what === 'PDF' ? 'le' : 'la'} reprendre ?`;
   pendingSaved = saved.list;
   $('#restore').hidden = false;
-  setView(true, { replace: true }); // la bannière « On les reprend ? » est en haut de l'appli
+  showResume(n, what); // on reste sur l'accueil : un petit bandeau propose de reprendre
   $('#restoreYes').onclick = () => { $('#restore').hidden = true; pendingSaved = null; bring(); };
   $('#restoreNo').onclick = () => { $('#restore').hidden = true; pendingSaved = null; if (items.length) persist(); else clearSaved(); toast('C’est effacé. On repart de zéro.', 'info'); };
 }

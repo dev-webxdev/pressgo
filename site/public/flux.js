@@ -57,6 +57,21 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
   }
 
   let cur = -1, timer = 0, paused = false, shown = true, hold = false, apercu = false, motTimer = 0, outTimer = 0;
+  let lot = [], debut = 0; // vraies photos déposées, et la première affichée sur les fiches
+  /** Fiches de droite : jusqu'à 3 vraies photos à partir de « debut » (la 1re sur la fiche de devant). */
+  function remplir() {
+    const sheets = [...out.querySelectorAll('.sheet')]; // dans la page : s1 (derrière), s2, s3 (devant)
+    const ordre = [2, 1, 0], n = Math.min(3, lot.length);
+    sheets.forEach((sh, k) => { sh.style.display = ordre.slice(0, n).includes(k) ? '' : 'none'; });
+    for (let i = 0; i < n; i++) {
+      const f = lot[(debut + i) % lot.length], sh = sheets[ordre[i]];
+      sh.classList.add('vraie');
+      sh.querySelector('b').textContent = f.name;
+      const ph = sh.querySelector('.ph');
+      ph.style.backgroundImage = f.url ? `url("${f.url}")` : ''; ph.textContent = f.url ? '' : (f.label || '');
+      const sm = sh.querySelector('small'); if (sm) sm.textContent = 'à préparer';
+    }
+  }
   function choisir(i) {
     if (i === cur) return;
     cur = i;
@@ -87,6 +102,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => { prog.style.transition = 'width 1.1s ease'; prog.style.width = '100%'; }));
     else prog.style.width = '100%';
     outTimer = setTimeout(() => {
+      if (apercu && lot.length > 3) { debut = (debut + 3) % lot.length; remplir(); } // les 3 photos suivantes
       if (!apercu) { // avec les vraies photos : mêmes allers-retours, mais on garde leurs noms
         ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
         $('#fluxG').textContent = c.g;
@@ -121,24 +137,19 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
      * ou null pour revenir à l'exemple animé.
      */
     preview(list) {
-      const sheets = [...out.querySelectorAll('.sheet')]; // dans la page : s1 (derrière), s2, s3 (devant)
-      sheets.forEach((sh) => {
-        sh.style.display = ''; sh.classList.remove('vraie');
-        const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
-        const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
-      });
-      if (!list || !list.length) { apercu = false; const k = Math.max(0, cur); cur = -1; choisir(k); return; }
-      apercu = true;
+      const sheets = [...out.querySelectorAll('.sheet')];
+      if (!list || !list.length) {
+        lot = []; debut = 0; apercu = false;
+        sheets.forEach((sh) => {
+          sh.style.display = ''; sh.classList.remove('vraie');
+          const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
+          const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
+        });
+        const k = Math.max(0, cur); cur = -1; choisir(k); return;
+      }
+      lot = list; debut = 0; apercu = true;
       clearTimeout(outTimer);
-      const ordre = [2, 1, 0]; // 1re photo sur la fiche de devant
-      sheets.forEach((sh, k) => { if (!ordre.slice(0, list.length).includes(k)) sh.style.display = 'none'; });
-      list.slice(0, 3).forEach((f, i) => {
-        const sh = sheets[ordre[i]]; sh.classList.add('vraie');
-        sh.querySelector('b').textContent = f.name;
-        const ph = sh.querySelector('.ph');
-        if (f.url) ph.style.backgroundImage = `url("${f.url}")`; else ph.textContent = f.label || '';
-        const sm = sh.querySelector('small'); if (sm) sm.textContent = 'à préparer';
-      });
+      remplir();
       out.classList.add('on');
     },
   };

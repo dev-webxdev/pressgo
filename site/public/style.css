@@ -516,3 +516,12 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 .ask-list button.conseil i{background:linear-gradient(135deg,var(--acc),var(--acc2))}
 .ask-list button.anim{border-color:var(--txt3);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 14%,transparent)}
 .ask-list button.anim i{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+
+/* aperçu en grand au survol d'une miniature de la liste */
+.peek{position:fixed;z-index:60;width:320px;max-height:280px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px -20px var(--shadow);pointer-events:none;animation:askIn .15s ease}
+.peek img{display:block;width:100%;max-height:266px;object-fit:contain;border-radius:8px}
+.files .thumb{cursor:zoom-in}
+@media (hover:none){.peek{display:none!important}}
+
+/* moins de texte : l'astuce Ctrl+V reste possible mais n'est plus écrite */
+.dz-kbd{display:none}

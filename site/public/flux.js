@@ -80,7 +80,6 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
       }
     }
     if (onCycle) onCycle(c.id);
-    if (apercu) return; // les vraies photos restent affichées à droite
     // la barre se remplit, puis les photos sortent à droite
     out.classList.remove('on');
     clearTimeout(outTimer);
@@ -88,8 +87,10 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => { prog.style.transition = 'width 1.1s ease'; prog.style.width = '100%'; }));
     else prog.style.width = '100%';
     outTimer = setTimeout(() => {
-      ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
-      $('#fluxG').textContent = c.g;
+      if (!apercu) { // avec les vraies photos : mêmes allers-retours, mais on garde leurs noms
+        ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
+        $('#fluxG').textContent = c.g;
+      }
       out.classList.add('on');
     }, reduce ? 0 : 1100);
   }

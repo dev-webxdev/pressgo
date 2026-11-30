@@ -312,9 +312,9 @@ function setView(app, { replace = false, push = true } = {}) {
   const was = document.body.classList.contains('mode-app');
   document.body.classList.toggle('mode-app', app);
   flux?.visible(!app);
-  if (push && app && location.hash !== '#outil') history[replace ? 'replaceState' : 'pushState'](null, '', '#outil');
-  if (push && !app && location.hash === '#outil') history.pushState(null, '', location.pathname + location.search);
-  if (app !== was) scrollTo(0, 0);
+  void replace; void push; // plus de changement d'adresse : tout se passe sur l'accueil
+  if (app && !was) requestAnimationFrame(() => $('#app').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+  if (!app && was) $('#flux').scrollIntoView({ behavior: 'auto', block: 'center' });
 }
 // ---------- Accueil : on dépose d'abord, on choisit quoi faire ensuite ----------
 let pendingHome = [], thumbUrls = [];
@@ -722,7 +722,6 @@ function bind() {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return;
     const target = document.querySelector(a.getAttribute('href')); if (!target) return;
     e.preventDefault();
-    if (document.body.classList.contains('mode-app')) setView(false);
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
   addEventListener('popstate', () => setView(location.hash === '#outil', { push: false }));

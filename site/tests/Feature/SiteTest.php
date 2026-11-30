@@ -41,6 +41,18 @@ class SiteTest extends TestCase
         $this->get('/une-page-qui-n-existe-pas')->assertRedirect('/');
     }
 
+    public function test_le_menu_dit_un_bug_une_idee(): void
+    {
+        // même entrée de menu sur les trois sites webXdev (MediaManager, Remux, PressGo)
+        $this->get('/')->assertOk()
+            ->assertSee('<a href="contact.html">Un bug ? Une idée ?</a></nav>', false)
+            ->assertSee('Une idée, un souci ?')
+            ->assertDontSee('>Contact</a>', false);
+        $this->get('/contact.html')->assertOk()
+            ->assertSee('<a href="contact.html" aria-current="page">Un bug ? Une idée ?</a></nav>', false)
+            ->assertDontSee('>Contact</a>', false);
+    }
+
     public function test_une_vraie_icone_favicon_ico(): void
     {
         // Coolify (et les navigateurs) chargent /favicon.ico : servi par nginx depuis public/

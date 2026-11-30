@@ -3,17 +3,17 @@
 import { buildZip } from './zip.js';
 import { buildPdf } from './pdf.js';
 import { readTakenDate, dateForName, withTakenDate } from './exif.js';
-import { convertBitmap } from './convert-core.js';
+import { convertBlob, canEncode } from './convert-core.js';
 import * as store from './store.js';
 import * as stats from './stats.js';
+import { $, esc, APP, toast } from './common.js';
 // Photos gardées sur l'appareil (voir « Ne pas perdre ses photos » plus bas).
 const stored = new Set();
+let pendingSaved = null; // photos d'une ancienne séance, en attente de « Oui » / « Non » sur la bannière
 let persistOK = false, unsaved = false, syncTimer, syncChain = Promise.resolve();
 
-const $ = (s) => document.querySelector(s);
 const MB = 1024 * 1024;
 const HEIC_LIB = './heic2any.min.js'; // heic2any 0.0.4 (MIT), hébergé avec le site : marche hors ligne
-const APP = '__TAURI_INTERNALS__' in window;
 
 const INTENTS = [
   { id: 'iphone', from: 'iPhone', to: 'JPG', label: 'Mes photos iPhone ne s’ouvrent pas', hint: 'On les transforme pour qu’elles s’ouvrent sur tous les ordis.', title: 'Rendre tes photos iPhone lisibles partout',
@@ -45,31 +45,11 @@ function loadSettings() { try { return JSON.parse(localStorage.getItem('wx-conve
 function saveSettings() { try { localStorage.setItem('wx-convert', JSON.stringify(S)); } catch { /* navigation privée */ } }
 
 // ---------- Utilitaires ----------
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtSize = (b) => (b >= MB ? (b / MB).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(b / 1024)) + ' Ko');
 const isHeic = (f) => /image\/hei[cf]/.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 const srcLabel = (f) => LABEL[f.type] || (isHeic(f) ? 'HEIC' : (f.name.split('.').pop() || '?').toUpperCase());
 const stem = (n) => n.replace(/\.[^.]+$/, '');
 const slug = (s) => (s || 'images').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_') || 'images';
-let toastTimer;
-const TOAST_ICO = {
-  ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
-  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
-  err: '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/></svg>',
-};
-// Petit message en bas de l'écran. kind : 'ok' (vert), 'info' (violet) ou 'err' (rouge, reste plus longtemps).
-function toast(msg, kind = 'ok') {
-  const t = $('#toast');
-  t.className = 'toast ' + kind;
-  t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
-  t.querySelector('.toast-ico').innerHTML = TOAST_ICO[kind] || TOAST_ICO.ok;
-  $('#toastMsg').textContent = msg;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  const ms = Math.max(3500, msg.length * 60) + (kind === 'err' ? 3000 : 0);
-  toastTimer = setTimeout(() => (t.hidden = true), ms);
-}
-
 function currentOpts() {
   if (S.manual) {
     const t = S.fmt;
@@ -100,13 +80,7 @@ function makeWorker() {
   };
   return w;
 }
-async function mainThread(blob, opts) {
-  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  const srcW = bmp.width;
-  const out = await convertBitmap(bmp, opts);
-  bmp.close?.();
-  return { ...out, srcW };
-}
+const mainThread = convertBlob;
 async function runConvert(blob, opts) {
   if (useWorkers && workers.length) {
     const id = ++msgId;
@@ -117,7 +91,7 @@ async function runConvert(blob, opts) {
 }
 
 // HEIC : d'abord le décodeur natif (Safari), sinon un décodeur chargé seulement si besoin.
-let heicLib;
+let heicLib, nativeHeic; // nativeHeic : undefined = pas encore testé
 function loadHeicLib() {
   heicLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = HEIC_LIB; s.onload = () => res(window.heic2any); s.onerror = () => { heicLib = null; s.remove(); rej(new Error('Décodeur HEIC indisponible')); }; document.head.appendChild(s); });
   return heicLib;
@@ -125,7 +99,10 @@ function loadHeicLib() {
 async function decodedSource(item) {
   if (!isHeic(item.file)) return item.file;
   if (item.decoded) return item.decoded;
-  try { const b = await createImageBitmap(item.file); b.close?.(); item.decoded = item.file; return item.file; } catch { /* pas de HEIC natif */ }
+  if (nativeHeic !== false) {
+    if (nativeHeic) { item.decoded = item.file; return item.file; }
+    try { const b = await createImageBitmap(item.file); b.close?.(); nativeHeic = true; item.decoded = item.file; return item.file; } catch { nativeHeic = false; /* pas de HEIC natif (Chrome, Edge…) */ }
+  }
   const heic2any = await loadHeicLib();
   const png = await heic2any({ blob: item.file, toType: 'image/png' });
   item.decoded = Array.isArray(png) ? png[0] : png;
@@ -134,6 +111,8 @@ async function decodedSource(item) {
 
 // ---------- File d'attente ----------
 const items = [];
+// Image retirée : sa conversion en cours est ignorée et ses aperçus sont libérés.
+function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
 let seq = 0, gen = 0;
 const queue = [];
 let running = 0;
@@ -189,7 +168,6 @@ async function addFiles(list, opts = {}) {
     return;
   }
   unsaved = true;
-  if (!opts.restored) $('#restore').hidden = true;
   renderList();
   queue.push(...accepted); pump();
   if (opts.restored) {
@@ -304,11 +282,9 @@ function setSplit(v) { $('#cmpAfterWrap').style.clipPath = `inset(0 0 0 ${v}%)`;
 
 // ---------- Noms de fichiers ----------
 function finalNames(list, preset = S.preset) {
-  const o = currentOpts();
-  const ext = EXT[o.type === 'image/jpeg' && o.out === 'application/pdf' ? 'image/jpeg' : (list[0]?.out?.type || o.type)] || 'jpg';
-  const used = new Map();
+  const used = new Set();
   return list.map((it, i) => {
-    const e = EXT[it.out?.type] || ext;
+    const e = EXT[it.out?.type] || EXT[currentOpts().type] || 'jpg';
     const d = dateForName(it.taken, it.file.lastModified);
     let base;
     if (preset === 'keep') base = stem(it.file.name);
@@ -316,8 +292,8 @@ function finalNames(list, preset = S.preset) {
     else base = `${slug(S.album || 'Mes images')}_${String(i + 1).padStart(3, '0')}`;
     const dir = S.keepDirs && it.dir ? it.dir + '/' : '';
     let name = `${dir}${base}.${e}`;
-    const key = name.toLowerCase();
-    if (used.has(key)) { const n = used.get(key) + 1; used.set(key, n); name = `${dir}${base}_${n}.${e}`; } else used.set(key, 1);
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${dir}${base}_${n}.${e}`;
+    used.add(name.toLowerCase());
     return name;
   });
 }
@@ -421,7 +397,7 @@ function bind() {
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
     else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed); }
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it) { it.status = 'wait'; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
-    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); it.gen = -1; [it.beforeUrl, it.afterUrl].forEach((u) => u && URL.revokeObjectURL(u)); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); }
+    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); }
     else if (t.dataset.z) {
       document.querySelectorAll('.seg').forEach((s) => s.classList.toggle('on', s === t));
       const st = $('#cmpStage'); st.classList.toggle('zoom', t.dataset.z !== 'fit');
@@ -435,9 +411,9 @@ function bind() {
     e.target.textContent = box.hidden ? 'Changer' : 'Fermer';
   };
   $('#clearAll').onclick = () => {
-    for (const it of items) { it.gen = -1; [it.beforeUrl, it.afterUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
+    items.forEach(forget);
     items.length = 0; queue.length = 0; selected = null; $('#compare').hidden = true; unsaved = false; renderList();
-    if (persistOK) store.clear(stored).catch(() => {});
+    clearSaved();
     toast('La liste est vide. Tes fichiers d’origine n’ont pas bougé.', 'info');
   };
   if (APP) $('#winCard').hidden = true; // déjà dans l'app Windows
@@ -449,7 +425,6 @@ function bind() {
   $('#cmpRange').oninput = (e) => setSplit(e.target.value);
 
   $('#pick').onchange = (e) => { addFiles([...e.target.files].map((file) => ({ file, dir: '' }))); e.target.value = ''; };
-  $('#toastX').onclick = () => { $('#toast').hidden = true; clearTimeout(toastTimer); };
 
   // Glisser-déposer : un grand voile sur toute la page montre que le site « attrape » les photos.
   const drop = $('#drop'), veil = $('#dragVeil');
@@ -474,7 +449,8 @@ function bind() {
     // Petit « bond » de la zone et défilement vers la liste : on voit que c'est parti.
     drop.classList.remove('caught'); void drop.offsetWidth; drop.classList.add('caught');
     const before = items.length;
-    await addFiles(await entriesFromDrop(e.dataTransfer));
+    try { await addFiles(await entriesFromDrop(e.dataTransfer)); }
+    catch { toast('Ce dossier n’a pas pu être lu (dossier protégé ?). Essaie avec « Choisir mes photos ».', 'err'); return; }
     if (items.length > before) $('#files').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   });
 
@@ -531,12 +507,9 @@ function saveFailed(e) { toast('Le fichier n’a pas pu être enregistré' + (AP
 function changed() { saveSettings(); renderIntents(); if (items.length) reconvertAll(); else refreshTotals(); }
 
 async function detectAvif() {
-  try {
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
-    c.getContext('2d').fillRect(0, 0, 1, 1);
-    const b = c.convertToBlob ? await c.convertToBlob({ type: 'image/avif' }) : await new Promise((r) => c.toBlob(r, 'image/avif'));
-    if (b.type !== 'image/avif') { $('#optAvif').remove(); if (S.fmt === 'image/avif') S.fmt = 'image/jpeg'; }
-  } catch { $('#optAvif').remove(); }
+  if (await canEncode('image/avif')) return;
+  $('#optAvif').remove();
+  if (S.fmt === 'image/avif') { S.fmt = 'image/jpeg'; changed(); }
 }
 
 // ---------- Ne pas perdre ses photos en actualisant ----------
@@ -546,24 +519,34 @@ function persist() {
   if (!persistOK) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
-    syncChain = syncChain.then(() => store.sync(items.map((i) => ({ key: fileKey(i.file), file: i.file, dir: i.dir })), stored)).catch(() => { persistOK = false; });
+    const list = items.map((i) => ({ key: fileKey(i.file), file: i.file, dir: i.dir }));
+    // tant que la bannière attend une réponse, les anciennes photos restent gardées
+    if (pendingSaved) { const keys = new Set(list.map((x) => x.key)); list.push(...pendingSaved.filter((x) => !keys.has(x.key))); }
+    syncChain = syncChain.then(() => store.sync(list, stored)).catch(() => { persistOK = false; });
   }, 300);
 }
 const HOUR = 3600e3;
+/** Efface la copie gardée, après l'enregistrement en cours s'il y en a un. */
+function clearSaved() {
+  if (!persistOK) return;
+  clearTimeout(syncTimer);
+  syncChain = syncChain.then(() => store.clear(stored)).catch(() => {});
+}
 async function restore() {
   persistOK = await store.available();
   if (!persistOK) return;
   const saved = await store.load().catch(() => null);
   if (!saved) return;
   const age = Date.now() - saved.at;
-  if (age > 7 * 24 * HOUR) { store.clear(stored).catch(() => {}); return; }
+  if (age > 7 * 24 * HOUR) { clearSaved(); return; }
   const bring = () => { saved.list.forEach((x) => stored.add(x.key)); return addFiles(saved.list, { restored: true }); };
   if (age < 2 * HOUR) return bring();
   const n = saved.list.length;
   $('#restoreText').innerHTML = `Tu avais <strong>${n} photo${n > 1 ? 's' : ''}</strong> en cours la dernière fois. Tu veux les reprendre ?`;
+  pendingSaved = saved.list;
   $('#restore').hidden = false;
-  $('#restoreYes').onclick = () => { $('#restore').hidden = true; bring(); };
-  $('#restoreNo').onclick = () => { $('#restore').hidden = true; store.clear(stored).catch(() => {}); toast('C’est effacé. On repart de zéro.', 'info'); };
+  $('#restoreYes').onclick = () => { $('#restore').hidden = true; pendingSaved = null; bring(); };
+  $('#restoreNo').onclick = () => { $('#restore').hidden = true; pendingSaved = null; if (items.length) persist(); else clearSaved(); toast('C’est effacé. On repart de zéro.', 'info'); };
 }
 // Si le navigateur ne peut rien garder (navigation privée), on prévient avant de quitter la page.
 window.addEventListener('beforeunload', (e) => {
@@ -585,7 +568,7 @@ async function checkUpdate() {
   try {
     const u = await invoke('check_update');
     if (!u) return;
-    await invoke('install_update', { version: u.version });
+    await invoke('install_update');
     const bar = document.createElement('div');
     bar.className = 'update-bar'; bar.setAttribute('role', 'status');
     bar.innerHTML = `<span class="update-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>

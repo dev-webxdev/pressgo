@@ -19,6 +19,8 @@ function crc32(bytes) {
 }
 
 function dosTime(d) {
+  // le format ZIP ne connaît que 1980-2107 : une date absente ou absurde devient « maintenant »
+  if (!(d instanceof Date) || isNaN(d) || d.getFullYear() < 1980 || d.getFullYear() > 2107) d = new Date();
   return {
     time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
     date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),

@@ -52,12 +52,12 @@ fn safe_to_empty(dir: &Path) -> bool {
 }
 
 fn reg_get(name: &str) -> Option<String> {
-    let o = hidden("reg").args(["query", UNINSTALL_KEY, "/v", name]).output().ok()?;
+    let o = hidden(sys("reg")).args(["query", UNINSTALL_KEY, "/v", name]).output().ok()?;
     parse_reg_value(&String::from_utf8_lossy(&o.stdout), name)
 }
 
 /// « ␣␣␣␣InstallLocation␣␣␣␣REG_SZ␣␣␣␣C:\…\PressGo » → « C:\…\PressGo »
-fn parse_reg_value(out: &str, name: &str) -> Option<String> {
+pub(crate) fn parse_reg_value(out: &str, name: &str) -> Option<String> {
     out.lines().find_map(|l| {
         let rest = l.trim_start().strip_prefix(name)?;
         let (_, v) = rest.split_once("REG_SZ").or_else(|| rest.split_once("REG_EXPAND_SZ"))?;
@@ -65,7 +65,22 @@ fn parse_reg_value(out: &str, name: &str) -> Option<String> {
     })
 }
 
-fn hidden(program: &str) -> Command {
+/// Outil de Windows appelé par son chemin complet (System32) : un faux « reg.exe » posé à côté de
+/// l'installateur (dans Téléchargements, par exemple) n'est jamais lancé à sa place.
+pub(crate) fn sys(tool: &str) -> PathBuf {
+    let root = std::env::var_os("SystemRoot").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+    root.join("System32").join(format!("{tool}.exe"))
+}
+
+/// Dossier temporaire neuf, au nom impossible à deviner (jamais un dossier préparé à l'avance).
+pub(crate) fn fresh_temp_dir(prefix: &str) -> std::io::Result<PathBuf> {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("{prefix}-{}-{nanos:x}", std::process::id()));
+    std::fs::create_dir(&dir)?; // échoue si le dossier existe déjà
+    Ok(dir)
+}
+
+pub(crate) fn hidden(program: impl AsRef<std::ffi::OsStr>) -> Command {
     let mut c = Command::new(program);
     #[cfg(windows)]
     c.creation_flags(NO_WINDOW);
@@ -73,7 +88,7 @@ fn hidden(program: &str) -> Command {
 }
 
 fn reg_set(name: &str, value: &str) {
-    let _ = hidden("reg").args(["add", UNINSTALL_KEY, "/v", name, "/t", "REG_SZ", "/d", value, "/f"]).output();
+    let _ = hidden(sys("reg")).args(["add", UNINSTALL_KEY, "/v", name, "/t", "REG_SZ", "/d", value, "/f"]).output();
 }
 
 /// Lancé avec « --uninstall » (depuis Paramètres → Applications de Windows) ?
@@ -82,7 +97,7 @@ fn uninstall_mode() -> bool {
 }
 
 fn is_running() -> bool {
-    hidden("tasklist")
+    hidden(sys("tasklist"))
         .args(["/FI", &format!("IMAGENAME eq {APP_EXE}"), "/NH"])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains(APP_EXE))
@@ -91,7 +106,7 @@ fn is_running() -> bool {
 
 fn close_app() {
     if is_running() {
-        let _ = hidden("taskkill").args(["/IM", APP_EXE, "/F"]).output();
+        let _ = hidden(sys("taskkill")).args(["/IM", APP_EXE, "/F"]).output();
         std::thread::sleep(std::time::Duration::from_millis(800));
     }
 }
@@ -123,11 +138,10 @@ fn info() -> Info {
 async fn install() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| {
         close_app();
-        let dir = std::env::temp_dir().join(format!("pressgo-setup-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let dir = fresh_temp_dir("pressgo-setup").map_err(|e| e.to_string())?;
         let setup = dir.join("PressGo-setup.exe");
         std::fs::write(&setup, SETUP).map_err(|e| format!("Écriture impossible : {e}"))?;
-        let status = hidden(&setup.to_string_lossy()).arg("/S").status().map_err(|e| format!("Lancement impossible : {e}"));
+        let status = hidden(&setup).arg("/S").status().map_err(|e| format!("Lancement impossible : {e}"));
         let _ = std::fs::remove_dir_all(&dir);
         let status = status?;
         if status.success() && installed_exe().exists() {
@@ -159,7 +173,7 @@ async fn uninstall(delete_data: bool) -> Result<(), String> {
         let nsis = dir.join("uninstall.exe");
         if nsis.exists() {
             // « _?= » : s'exécute sur place et attend la fin ; doit être écrit tel quel, en dernier.
-            let mut c = hidden(&nsis.to_string_lossy());
+            let mut c = hidden(&nsis);
             #[cfg(windows)]
             c.raw_arg(format!("/S _?={}", dir.display()));
             let st = c.status().map_err(|e| e.to_string())?;
@@ -167,7 +181,7 @@ async fn uninstall(delete_data: bool) -> Result<(), String> {
                 return Err(format!("La désinstallation n'a pas abouti ({}).", st.code().unwrap_or(-1)));
             }
         }
-        let _ = hidden("reg").args(["delete", UNINSTALL_KEY, "/f"]).output();
+        let _ = hidden(sys("reg")).args(["delete", UNINSTALL_KEY, "/f"]).output();
         if delete_data {
             for base in ["APPDATA", "LOCALAPPDATA"] {
                 if let Some(b) = std::env::var_os(base).map(PathBuf::from).filter(|b| b.is_absolute()) {
@@ -202,7 +216,10 @@ fn remove_self_later() {
     let Some(dir) = me.parent().map(PathBuf::from) else { return };
     // « rmdir » sans /s : le dossier n'est enlevé que s'il est vide
     let cmd = format!("ping 127.0.0.1 -n 3 > nul & del /f /q \"{}\" & rmdir \"{}\"", me.display(), dir.display());
-    let _ = hidden("cmd").args(["/C", &cmd]).spawn();
+    let mut c = hidden(sys("cmd"));
+    #[cfg(windows)]
+    c.raw_arg(format!("/C \"{cmd}\""));
+    let _ = c.spawn();
 }
 
 #[tauri::command]

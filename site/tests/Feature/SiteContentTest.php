@@ -18,7 +18,7 @@ class SiteContentTest extends TestCase
         SiteContent::flush();
 
         $this->get('/')->assertOk()
-            ->assertSee('Que veux-tu faire avec tes photos')
+            ->assertSee('Tes photos, prêtes à <em>envoyer</em>', false)
             ->assertSee('Quel choix pour quoi ?')
             ->assertSee('<strong>Jamais tes photos</strong>', false)
             ->assertSee('<a href="https://www.goatcounter.com" rel="noopener" target="_blank">GoatCounter</a>', false)

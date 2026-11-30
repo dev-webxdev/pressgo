@@ -52,7 +52,7 @@ jobs:
         working-directory: .
         run: |
           node windows/copy-web.mjs
-          for f in index.html contact.html app.js common.js contact.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js vendor/pdfjs.min.js vendor/pdf-lib.min.js; do
+          for f in index.html contact.html app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js vendor/pdfjs.min.js vendor/pdf-lib.min.js; do
             test -f "windows/dist/$f" || { echo "::error::windows/dist/$f manquant"; exit 1; }
           done
           for f in sw.js index.php statistiques.html; do
@@ -103,7 +103,7 @@ jobs:
           r=$(get /nexiste-pas.js); has "script manquant" "$r" "http/1.1 404"; has "script manquant" "$r" "cache-control: no-store"
           r=$(get /statistiques.html); has statistiques "$r" "http/1.1 301"; has statistiques "$r" "location: /admin/statistiques"
           r=$(get /.env); echo "$r" | grep -q "http/1.1 \(403\|404\)" || { echo "::error::.env ne doit pas être servi"; fail=1; }
-          curl -s http://localhost:8080/ | grep -q 'Que veux-tu faire avec tes photos' || { echo "::error::accueil sans son titre"; fail=1; }
+          curl -s http://localhost:8080/ | grep -q 'Tes photos, prêtes à' || { echo "::error::accueil sans son titre"; fail=1; }
 
           # base de données (comme la commande de Coolify après la mise en ligne), puis l'espace admin
           docker exec site php artisan migrate --force

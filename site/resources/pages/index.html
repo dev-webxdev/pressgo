@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PressGo · Convertis tes photos gratuitement</title>
 <meta name="description" content="Convertis tes images (HEIC, PNG, WebP, JPG…) et allège tes PDF directement dans ton navigateur. Gratuit, illimité, sans compte. Rien n'est envoyé.">
-<meta name="theme-color" content="#7C3AED">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -13,101 +13,80 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/" aria-label="PressGo, accueil"><img src="icon.svg" alt="" width="36" height="36"><b>Press<span>Go</span></b></a>
-  <button type="button" class="theme-btn" id="themeBtn">Thème</button>
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <div class="hd-l">
+      <a class="logo" href="./" id="homeLink" aria-label="PressGo, accueil"><img src="icon.svg" alt="" width="24" height="24"><span>PressGo</span></a>
+      <span class="fil app-only">/ <b id="crumb"></b></span>
+    </div>
+    <nav class="hd-nav home-only" aria-label="Sur cette page"><a href="#comment">Comment ça marche</a><a href="#windows" data-web>Appli Windows</a><a href="#faq">Questions</a></nav>
+    <div class="hd-r">
+      <a class="hd-a app-only" href="#faq">Questions</a>
+      <a class="btn l sm hd-contact" href="contact.html" aria-label="Un bug ? Une idée ?"><span class="tl-long">Un bug ? Une idée ?</span><span class="tl-short">Un bug ?</span></a>
+      <button type="button" class="theme-btn" id="themeBtn">Thème</button>
+    </div>
+  </div>
 </header>
 
-<main class="wrap">
+<main class="home w" id="home">
+  <div class="halo" aria-hidden="true"></div>
   <section class="hero">
+    <a class="ann in" href="#windows" data-web><span class="pt" aria-hidden="true"></span>PressGo existe aussi sur Windows <span class="ann-a">Voir</span></a>
     <!-- contenu:titre (sur le site, modifiable dans l'admin : Contenu du site) -->
-    <h1>Que veux-tu faire avec tes photos&nbsp;?</h1>
-    <p>Choisis ce qui te ressemble. C'est gratuit, sans compte, et tes photos (et tes PDF) restent sur ton appareil.</p>
+    <h1>Tes photos, prêtes à <em>envoyer</em></h1>
+    <p>Convertis, allège, rassemble en PDF. Rien ne quitte ton appareil.</p>
     <!-- /contenu:titre -->
+    <button type="button" class="btn hero-cta in" id="heroCta">Choisir mes photos <span class="fl" aria-hidden="true">→</span></button>
   </section>
 
-  <div class="restore" id="restore" role="status" hidden>
-    <span class="restore-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
-    <span id="restoreText" class="restore-txt"></span>
-    <span class="restore-btns"><button type="button" class="cta sm" id="restoreYes">Les reprendre</button><button type="button" class="ghost sm" id="restoreNo">Non, effacer</button></span>
-  </div>
-
-  <div class="tasks" id="intents" role="radiogroup" aria-label="Ce que tu veux faire"></div>
-
-  <section class="card tool" id="tool">
-   <div class="panel">
-    <div class="panel-info">
-      <h2 id="taskTitle"></h2>
-      <ol class="how" id="taskHow"></ol>
-      <div class="manual" id="manual" hidden>
-        <label class="mfield"><span class="mlbl">Nouveau format</span>
-          <select id="fmt"><option value="image/jpeg">JPG : pour les photos, s'ouvre partout</option><option value="image/png">PNG : pour les captures et logos, sans perte</option><option value="image/webp">WebP : pour les sites web, très léger</option><option value="image/avif" id="optAvif">AVIF : encore plus léger, plus récent</option><option value="application/pdf">PDF : un document avec toutes les images</option></select>
-        </label>
-        <label class="mfield" id="qualWrap"><span class="mlbl">Qualité <output id="qOut" class="q-val">85 %</output></span>
-          <input id="quality" type="range" min="40" max="100" value="85">
-          <span class="q-ends" aria-hidden="true"><span>Plus léger</span><span>Plus net</span></span>
-        </label>
-        <label class="mfield"><span class="mlbl">Taille de l'image</span>
-          <select id="maxw"><option value="0">Comme l'original</option><option value="3840">Très grande (3840 px)</option><option value="2560">Grande (2560 px)</option><option value="1920">Écran d'ordinateur (1920 px)</option><option value="1280">Petite (1280 px)</option></select>
-        </label>
-      </div>
-      <div class="size-row" id="sizeRow">
-        <div class="size-line"><span id="sizeNow">Chaque photo fera <strong>moins de 2 Mo</strong></span><button type="button" class="ghost sm" id="toggleSize" aria-expanded="false" aria-controls="sizeBox">Changer</button></div>
-        <div id="sizeBox" class="step" hidden>
-          <div class="chips" id="sizes" role="radiogroup" aria-label="Taille maximale de chaque fichier"></div>
-          <p class="hint" id="sizeHint">Un site refuse ta photo parce qu'elle est « trop lourde » ? Prends 1 Mo ou 500 Ko.</p>
-        </div>
-      </div>
-      <div class="size-row" id="pdfMethod" hidden>
-        <span class="mlbl">Comment l'alléger&nbsp;?</span>
-        <div class="chips" id="methods" role="radiogroup" aria-label="Comment alléger tes PDF"></div>
-        <p class="hint" id="methodHint" aria-live="polite"></p>
-      </div>
+  <section class="flux in" id="flux" aria-label="Choisis ton cas">
+    <svg class="lines" viewBox="0 0 1072 380" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="fluxGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+      <g id="fluxBases"></g><g id="fluxFlows"></g>
+      <path class="sortie" d="M702 190 C 760 190, 790 190, 850 190"/>
+      <circle class="pt-in" r="3.5" fill="#7c5cff"><animateMotion id="fluxPt" dur="1.6s" repeatCount="indefinite" path="M200 162 C 300 162, 330 190, 372 190"/></circle>
+      <circle class="pt-out" r="3" fill="#ec4899"><animateMotion dur="1.4s" repeatCount="indefinite" path="M702 190 C 760 190, 790 190, 850 190"/></circle>
+    </svg>
+    <p class="consigne" id="consigne">Clique sur ton cas <span class="main" aria-hidden="true">↓</span></p>
+    <div class="src" id="fluxSrc" role="group" aria-labelledby="consigne">
+      <button type="button" class="chip" data-case="iphone"><i></i>Photos iPhone (HEIC)</button>
+      <button type="button" class="chip" data-case="mail"><i></i>Photo trop lourde</button>
+      <button type="button" class="chip" data-case="pdfsmall"><i></i>PDF trop lourd</button>
+      <button type="button" class="chip" data-case="pdf"><i></i>Papiers à scanner</button>
+      <button type="button" class="chip" data-case="other"><i></i>PNG, WebP…</button>
     </div>
-
-    <label class="drop" id="drop" for="pick">
-      <span class="drop-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
-      <span class="drop-txt desk"><strong>Choisir mes photos</strong><span>ou glisse-les ici (un dossier entier marche aussi)</span></span>
-      <span class="drop-txt touch"><strong>Choisir mes photos</strong><span>Elles ne quittent pas ton appareil</span></span>
-    </label>
-   </div>
-
-    <div class="step">
-      <input id="pick" type="file" multiple accept="image/*,.heic,.heif" class="sr">
-      <div class="row-actions"><span class="inline muted desk" id="dirTip">Un dossier entier ? Glisse-le sur la zone, ou ouvre-le dans la fenêtre puis appuie sur <kbd class="mod">Ctrl</kbd>+<kbd>A</kbd> pour tout prendre. Une capture d'écran ? <kbd class="mod">Ctrl</kbd>+<kbd>V</kbd> pour la coller.</span>
-        <button type="button" class="ghost" id="clearAll" hidden>Tout effacer</button>
-        <span class="inline muted" id="gpsNote">Le lieu où la photo a été prise est effacé automatiquement</span>
-        <label class="inline" id="bgWrap" hidden>Couleur du fond (images transparentes) <input type="color" id="bg" value="#ffffff"></label>
-      </div>
-
-      <div id="compare" class="compare" hidden>
-        <div class="cmp-stage" id="cmpStage">
-          <img id="cmpBefore" alt="Avant">
-          <div class="cmp-after" id="cmpAfterWrap"><img id="cmpAfter" alt="Après"></div>
-          <span class="tag l" id="cmpL">Avant</span><span class="tag r" id="cmpR">Après</span>
-          <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Glisser pour comparer avant et après">
-          <span class="cmp-bar" id="cmpBar"></span>
-        </div>
-        <div class="cmp-tools"><span>Glisse le trait blanc pour comparer.</span><button type="button" data-z="fit" class="seg on">Image entière</button><button type="button" data-z="1" class="seg">Taille réelle</button><button type="button" data-z="2" class="seg">Zoom ×2</button><span class="grow"></span><span class="muted">Tu ne vois pas de différence ? Parfait, c'est le but.</span></div>
-      </div>
-
-      <ul class="files" id="files"></ul>
+    <div class="centre" id="fluxCentre">
+      <div class="tete"><span>Ton choix</span><b id="fluxChoix">iPhone → JPG</b></div>
+      <label class="dz" for="pick" id="fluxDrop">
+        <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="10" width="100%" height="100%"/></svg>
+        <span class="up" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/></svg></span>
+        <b>Glisse tes photos ici</b><span class="desk">ou clique pour les choisir</span><span class="touch">Touche ici pour les choisir</span>
+      </label>
+      <div class="prog-l"><i id="fluxProg"></i></div>
+      <div class="row"><span id="fluxRegle">Format : <b>JPG</b></span><button type="button" class="lnk" id="fluxChange">Changer</button></div>
     </div>
-
-    <div class="foot">
-      <div class="proof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg>
-        <div><strong id="proofTitle">Images envoyées sur internet : 0</strong><span>Tout se fait sur ton appareil. Même sans wifi, ça marche.</span></div></div>
-      <button type="button" class="cta" id="openDl" disabled>Tout télécharger</button>
+    <div class="out" id="fluxOut" aria-hidden="true">
+      <div class="sheet s1"><b id="fluxN1">photo-1.jpg</b><div class="ph"></div><div class="ln"></div><small id="fluxG">✓ prête</small></div>
+      <div class="sheet s2"><b id="fluxN2">photo-2.jpg</b><div class="ph"></div><div class="ln"></div><small>✓ prête</small></div>
+      <div class="sheet s3"><b id="fluxN3">photo-3.jpg</b><div class="ph"></div><div class="ln"></div><div class="ln short"></div><small>✓ prête</small></div>
+      <span class="badge-0">0 envoyée sur internet</span>
     </div>
   </section>
 
-  <section class="duo">
-    <div class="card small"><h3>Une idée, un souci ?</h3><p>Un bouton qui manque, une photo qui ne passe pas : dis-le-nous, on lit tout.</p><a class="ghost link-btn" href="contact.html">Nous écrire</a></div>
-    <div class="card small dark" id="winCard"><h3>PressGo sur ton PC</h3><p>Installe l'app Windows : elle s'ouvre d'un clic, sans navigateur, même sans internet. Gratuite.</p><a class="btn-light" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Télécharger pour Windows</a></div>
+  <section class="trois in" id="comment" aria-label="Comment ça marche">
+    <div><small>01</small><h3>Ajoute tes photos</h3><p>Une, dix, ou un dossier entier.</p></div>
+    <div><small>02</small><h3>PressGo les prépare</h3><p>Sans les abîmer, sur ton appareil.</p></div>
+    <div><small>03</small><h3>Télécharge-les</h3><p>Une par une, ou toutes en un ZIP.</p></div>
   </section>
 
-  <section class="faq" aria-labelledby="faqTitle">
-    <h2 id="faqTitle">Questions fréquentes</h2>
+  <section class="duo in">
+    <div class="box" id="windows" data-web><div><h3>PressGo sur ton PC</h3><p>Installe l'app Windows : elle s'ouvre d'un clic, sans navigateur, même sans internet. Gratuite.</p></div><a class="btn" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Windows <span class="fl" aria-hidden="true">→</span></a></div>
+    <div class="box"><div><h3>Une idée, un souci ?</h3><p>Un bouton qui manque, une photo qui ne passe pas : dis-le-nous, on lit tout.</p></div><a class="btn l" href="contact.html">Écrire <span class="fl" aria-hidden="true">→</span></a></div>
+  </section>
+
+  <section class="faq in" id="faq" aria-labelledby="faqTitle">
+    <div><h2 id="faqTitle">Questions fréquentes</h2><p class="sub">Tout ce qu'on nous demande souvent.</p></div>
+    <div class="faq-l">
     <!-- contenu:faq (sur le site, modifiable dans l'admin : Contenu du site) -->
     <details><summary>C'est quoi, une photo « HEIC » ?</summary><p>C'est le format des photos d'iPhone. Il prend peu de place, mais beaucoup d'ordinateurs et de sites ne savent pas l'ouvrir. Choisis « Mes photos iPhone ne s'ouvrent pas » : elles deviennent des JPG, qui s'ouvrent partout.</p></details>
     <details><summary>Mes photos sont-elles envoyées quelque part ?</summary><p>Non. Tout se passe dans ton navigateur, sur ton appareil. Nos serveurs ne reçoivent jamais tes images ni tes PDF. Tu peux même couper internet après avoir ouvert la page.</p></details>
@@ -119,46 +98,115 @@
     <details><summary>Ma photo est-elle abîmée ?</summary><p>On garde la meilleure qualité possible pour le poids choisi. Utilise « Comparer » : si tu ne vois pas de différence, personne ne la verra. Tes fichiers d'origine ne sont jamais modifiés.</p></details>
     <details><summary>Quel choix pour quoi ?</summary><p><strong>Ma photo est trop lourde</strong> : pour un mail ou un site qui refuse ta photo. <strong>Mon PDF est trop lourd</strong> : pour un PDF qu'un site ou un mail refuse. <strong>Je veux un seul PDF</strong> : plusieurs scans (papiers, factures) réunis en un seul document, dans l'ordre que tu choisis. <strong>Changer le format</strong> : si tu sais déjà ce qu'il te faut (JPG, PNG, WebP…).</p></details>
     <!-- /contenu:faq -->
+    </div>
   </section>
 </main>
 
+<div class="app" id="app">
+  <aside class="cas" aria-label="Ton cas">
+    <p class="t">Ton cas</p>
+    <div class="cas-l" id="intents" role="radiogroup" aria-label="Ce que tu veux faire"></div>
+    <div class="win" id="winCard" data-web><b>PressGo sur ton PC</b><p>Même sans internet, en un clic.</p><a class="btn l sm" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Télécharger</a></div>
+  </aside>
+
+  <section class="travail" id="tool">
+    <div class="restore" id="restore" role="status" hidden>
+      <span id="restoreText" class="restore-txt"></span>
+      <span class="restore-btns"><button type="button" class="btn sm" id="restoreYes">Les reprendre</button><button type="button" class="btn l sm" id="restoreNo">Non, effacer</button></span>
+    </div>
+
+    <h1 id="taskTitle"></h1>
+    <p class="sous" id="taskSub"></p>
+
+    <div class="reglages" id="reglages">
+      <div class="rg" id="sizeRow"><span class="rg-l" id="sizeLbl">Chaque photo fera moins de</span><div class="seg" id="sizes" role="radiogroup" aria-labelledby="sizeLbl"></div></div>
+      <div class="rg" id="pdfMethod" hidden><span class="rg-l" id="methLbl">Comment l'alléger ?</span><div class="seg" id="methods" role="radiogroup" aria-labelledby="methLbl"></div></div>
+      <div class="rg" id="fmtRow" hidden><span class="rg-l" id="fmtLbl">Nouveau format</span>
+        <div class="seg" id="fmts" role="radiogroup" aria-labelledby="fmtLbl"><button type="button" role="radio" data-fmt="image/jpeg">JPG</button><button type="button" role="radio" data-fmt="image/png">PNG</button><button type="button" role="radio" data-fmt="image/webp">WebP</button><button type="button" role="radio" data-fmt="image/avif" id="optAvif">AVIF</button><button type="button" role="radio" data-fmt="application/pdf">PDF</button></div></div>
+      <label class="rg bgc" id="bgWrap" hidden><span class="rg-l">Fond des images transparentes</span><span class="bgc-in"><input type="color" id="bg" value="#ffffff"><span>Couleur du fond</span></span></label>
+      <button type="button" class="plus" id="advBtn" aria-expanded="false" aria-controls="manual" hidden>Réglages avancés</button>
+      <div class="adv" id="manual" hidden>
+        <label class="mfield" id="qualWrap"><span class="rg-l">Qualité <output id="qOut" class="q-val">85 %</output></span>
+          <input id="quality" type="range" min="40" max="100" value="85">
+          <span class="q-ends" aria-hidden="true"><span>Plus léger</span><span>Plus net</span></span>
+        </label>
+        <label class="mfield"><span class="rg-l">Taille de l'image</span>
+          <select id="maxw"><option value="0">Comme l'originale</option><option value="3840">Très grande (3840 px)</option><option value="2560">Grande (2560 px)</option><option value="1920">Écran d'ordinateur (1920 px)</option><option value="1280">Petite (1280 px)</option></select>
+        </label>
+      </div>
+      <p class="hint" id="fmtHint" hidden></p>
+      <p class="hint" id="sizeHint" hidden></p>
+      <p class="hint" id="methodHint" aria-live="polite" hidden></p>
+    </div>
+
+    <label class="drop" id="drop" for="pick">
+      <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="12" width="100%" height="100%"/></svg>
+      <span class="drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <span class="drop-txt desk"><strong>Choisir mes photos</strong><small><span class="dz-sub">ou glisse-les ici (un dossier entier marche aussi)</span><span class="dz-kbd"> · <kbd class="mod">Ctrl</kbd>+<kbd>V</kbd> pour coller une capture</span></small></span>
+      <span class="drop-txt touch"><strong>Choisir mes photos</strong><small>Elles ne quittent pas ton appareil</small></span>
+    </label>
+    <input id="pick" type="file" multiple accept="image/*,.heic,.heif" class="sr">
+
+    <div class="liste-t" id="listHead" hidden><b id="listCount"></b><button type="button" class="lnk" id="clearAll" hidden>Tout effacer</button></div>
+    <ul class="files" id="files"></ul>
+    <div class="infos">
+      <span class="ok" id="gpsNote">Le lieu où la photo a été prise est effacé automatiquement</span>
+      <span class="ok">Tes fichiers d'origine ne sont jamais modifiés</span>
+      <span class="desk" id="dirTip">Un dossier entier ? Glisse-le sur la zone, ou ouvre-le dans la fenêtre puis appuie sur <kbd class="mod">Ctrl</kbd>+<kbd>A</kbd> pour tout prendre.</span>
+    </div>
+
+    <section id="compare" class="cmp" hidden aria-label="Comparer avant et après">
+      <div class="cmp-h"><b>Comparer</b><span class="cmp-n" id="cmpName"></span><span class="sp"></span>
+        <div class="seg" role="group" aria-label="Affichage"><button type="button" data-z="fit" class="on" aria-pressed="true">Image entière</button><button type="button" data-z="1" aria-pressed="false">Taille réelle</button><button type="button" data-z="2" aria-pressed="false">Zoom ×2</button></div></div>
+      <div class="cmp-stage" id="cmpStage">
+        <img id="cmpBefore" alt="Avant">
+        <div class="cmp-after" id="cmpAfterWrap"><img id="cmpAfter" alt="Après"></div>
+        <span class="tag l" id="cmpL">Avant</span><span class="tag r" id="cmpR">Après</span>
+        <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Glisser pour comparer avant et après">
+        <span class="cmp-bar" id="cmpBar"></span>
+      </div>
+      <div class="cmp-f">Glisse le trait blanc. Tu ne vois pas de différence ? Parfait, c'est le but.</div>
+    </section>
+  </section>
+
+  <aside class="resume" aria-label="Résultat et téléchargement">
+    <div class="carte res">
+      <p class="t">Résultat</p>
+      <div class="gain"><span id="resGain">—</span><small id="resSaved"></small></div>
+      <div class="jauge"><i id="resBar"></i></div>
+      <div class="ligne"><span>Avant</span><b id="resBefore">—</b></div>
+      <div class="ligne"><span>Après</span><b id="resAfter">—</b></div>
+      <div class="ligne"><span id="resReadyLbl">Photos prêtes</span><b id="resReady">—</b></div>
+    </div>
+    <div class="carte opts" id="dlCard">
+      <p class="t">Télécharger</p>
+      <div id="howBlock" class="picks" role="radiogroup" aria-label="Comment recevoir tes images">
+        <button type="button" class="pick" role="radio" data-how="zip" id="howZip"><span class="dot" aria-hidden="true"></span><span><b>En un seul fichier ZIP</b><small>Le plus simple pour ranger ou envoyer. Double-clique dessus pour retrouver tes images.</small></span></button>
+        <button type="button" class="pick" role="radio" data-how="each" id="howEach"><span class="dot" aria-hidden="true"></span><span><b>Chaque image à part</b><small id="eachHint">Une par une, dans ton dossier « Téléchargements ».</small></span></button>
+        <div class="pick" role="radio" aria-checked="true" data-how="pdf" id="howPdf" hidden><span class="dot" aria-hidden="true"></span><span><b>Un seul fichier PDF</b><small>Toutes les images, dans l'ordre de la liste.</small></span></div>
+      </div>
+
+      <details id="nameMore" class="more">
+        <summary>Changer le nom des fichiers <span class="muted">(facultatif)</span></summary>
+        <div class="more-body">
+          <div class="names" id="presets" role="radiogroup" aria-label="Nom des fichiers"></div>
+          <label class="album" id="albumWrap">Nom des fichiers<input type="text" id="album" placeholder="Ex : Vacances" maxlength="60"></label>
+          <label class="inline" id="keepDirsWrap"><input type="checkbox" id="keepDirs"> <span>Garder les sous-dossiers <span class="muted" id="dirNames"></span></span></label>
+          <label class="inline"><input type="checkbox" id="keepDate"> <span>Garder la date de la photo <span class="muted">(ta galerie les classera au bon jour)</span></span></label>
+        </div>
+      </details>
+
+      <button type="button" class="btn dl-go" id="dlGo" disabled>Tout télécharger</button>
+      <p class="muted dl-where" id="dlWhere"></p>
+    </div>
+    <div class="zero"><span><span id="proofTitle">Images envoyées sur internet : 0</span>. Même sans wifi, ça marche.</span></div>
+  </aside>
+</div>
+
 <footer class="site-foot">
-  <div class="foot-in">
-    <div class="foot-brand"><span>PressGo est un outil <strong>webXdev</strong> : des outils gratuits, sans pub et sans compte.</span></div>
-    <nav aria-label="webXdev"><a href="#">Tous les outils webXdev</a><a href="#">Pourquoi webXdev ?</a><a href="contact.html">Contact</a></nav>
-  </div>
+  <div class="w foot-in"><span>PressGo est un outil <strong>webXdev</strong> : gratuit, sans pub et sans compte.</span>
+    <nav aria-label="webXdev"><a href="#">Tous les outils webXdev</a><a href="#">Pourquoi webXdev ?</a><a href="contact.html">Un bug ? Une idée ?</a></nav></div>
 </footer>
-
-<dialog id="dl" aria-labelledby="dlTitle">
-  <form method="dialog" class="dl dl2">
-    <div class="dl-head">
-      <div class="dl-ok"><span class="ok-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
-        <div><h2 id="dlTitle">Tes images sont prêtes</h2><span id="dlSub" class="muted"></span></div></div>
-      <button class="x" value="cancel" aria-label="Fermer">×</button>
-    </div>
-
-    <div id="howBlock" class="dl">
-      <h3>Comment veux-tu les recevoir ?</h3>
-      <div class="picks" role="radiogroup" aria-label="Comment recevoir tes images">
-        <button type="button" class="pick" role="radio" data-how="zip" id="howZip"><span class="pick-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Tout dans un seul fichier</b><small>Le plus simple pour ranger ou envoyer. Double-clique dessus pour retrouver tes images.</small></span></button>
-        <button type="button" class="pick" role="radio" data-how="each" id="howEach"><span class="pick-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span><b>Chaque image à part</b><small id="eachHint">Une par une, dans ton dossier « Téléchargements ».</small></span></button>
-      </div>
-    </div>
-
-    <details id="nameMore" class="more">
-      <summary>Changer le nom des fichiers <span class="muted">(facultatif)</span></summary>
-      <div class="dl more-body">
-        <div class="names" id="presets" role="radiogroup" aria-label="Nom des fichiers"></div>
-        <label class="album" id="albumWrap">Nom des fichiers<input type="text" id="album" placeholder="Ex : Vacances" maxlength="60"></label>
-        <label class="inline" id="keepDirsWrap"><input type="checkbox" id="keepDirs"> <span>Garder les sous-dossiers <span class="muted" id="dirNames"></span></span></label>
-        <label class="inline"><input type="checkbox" id="keepDate"> <span>Garder la date de la photo <span class="muted">(ta galerie les classera au bon jour)</span></span></label>
-      </div>
-    </details>
-
-    <button type="button" class="cta big" id="dlGo">Télécharger</button>
-    <p class="muted center" id="dlWhere"></p>
-  </form>
-</dialog>
 
 <div class="drag-veil" id="dragVeil" hidden aria-hidden="true">
   <div class="drag-card">

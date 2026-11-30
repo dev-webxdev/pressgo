@@ -50,7 +50,9 @@ jobs:
 
       - name: Tests (la version n'est pas publiée si un test échoue)
         if: steps.v.outputs.tag != ''
-        run: cargo test --release --lib --manifest-path windows/src-tauri/Cargo.toml
+        run: |
+          node windows/copy-web.mjs
+          cargo test --release --lib --manifest-path windows/src-tauri/Cargo.toml
 
       - name: Compiler l'appli et la signer
         if: steps.v.outputs.tag != ''

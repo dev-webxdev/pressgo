@@ -37,7 +37,7 @@ Route::post('/contact', [FeedbackController::class, 'store'])->middleware('throt
 Route::options('/contact', [FeedbackController::class, 'preflight'])->withoutMiddleware($stateless);
 
 // l'ancienne page Statistiques publique est remplacée par l'espace admin
-Route::redirect('/statistiques.html', '/admin/statistiques', 301);
+Route::redirect('/statistiques.html', '/admin/statistiques', 301)->withoutMiddleware($stateless);
 
 // ───────────── Espace admin ─────────────
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -70,7 +70,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 });
 
 // « login » attendu par Laravel quand une page admin est ouverte sans être connecté
-Route::redirect('/login', '/admin/connexion')->name('login');
+Route::redirect('/login', '/admin/connexion')->name('login')->withoutMiddleware($stateless);
 
 // comme l'ancien serveur nginx : une adresse inconnue ramène au convertisseur
 // (les fichiers .js, .css… manquants restent de vraies erreurs 404, réglées dans nginx)

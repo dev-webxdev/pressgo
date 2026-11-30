@@ -1,0 +1,13 @@
+node_modules/
+# app Windows : fichiers fabriqués
+windows/dist/
+windows/out/
+windows/src-tauri/target/
+windows/src-tauri/gen/
+windows/installer/src-tauri/target/
+windows/installer/src-tauri/gen/
+# vidéo : images intermédiaires et musique (recréée par compose_music.py)
+presentation/frames/
+presentation/frames-preview/
+presentation/musique-pressgo.wav
+presentation/*-sheet.jpg

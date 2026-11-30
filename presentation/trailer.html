@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>PressGo — bande-annonce</title>
+<style>
+  html,body{margin:0;background:#07060C;overflow:hidden}
+  *{box-sizing:border-box}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#F2F0F7;
+    background:radial-gradient(1200px 700px at 50% -10%,rgba(124,58,237,.38),transparent 70%),radial-gradient(900px 600px at 100% 110%,rgba(236,72,153,.16),transparent 70%),#0A0911}
+  .scene{position:absolute;inset:0;opacity:0;will-change:opacity,transform}
+  .cap{position:absolute;left:0;right:0;top:760px;text-align:center}
+  .lbl{font-size:18px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#8A86A0}
+  .h{margin:14px 0 0;font-size:68px;font-weight:800;letter-spacing:-.025em;line-height:1.05}
+  .h em{font-style:normal;background:linear-gradient(100deg,#A78BFA,#F0ABFC);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card{background:#16151F;border:1px solid #2B2A38;border-radius:28px;box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
+  .muted{color:#A9A5BC}
+  .abs{position:absolute}
+  .chip{display:inline-flex;align-items:center;height:54px;padding:0 18px;border-radius:14px;background:#fff;font-weight:800;font-size:24px}
+  .grad{background:linear-gradient(120deg,#7C3AED,#A855F7 45%,#EC4899)}
+  svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .cursor{position:absolute;width:34px;height:34px;z-index:50;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. Logo -->
+  <section class="scene" id="s1">
+    <div class="abs" id="logoWrap" style="left:0;right:0;top:300px;display:flex;flex-direction:column;align-items:center;gap:26px">
+      <svg id="logo" width="170" height="170" viewBox="0 0 96 96" style="border-radius:44px;box-shadow:0 30px 80px -20px rgba(168,85,247,.7)"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#F472B6"/></linearGradient></defs><rect width="96" height="96" rx="24" fill="#F2ECFF" stroke="none"/><path d="M30 70C30 44 47 25 74 22C72 47 55 66 30 70Z" fill="url(#lg)" stroke="none"/><path d="M46 54L59 56M52 46L65 44" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M25 76L64 33" stroke="#1E1B2E" stroke-width="3.5"/><path id="speed" d="M12 58H22M8 66H18" stroke="#A78BFA" stroke-width="3"/></svg>
+      <div id="word" style="font-size:120px;font-weight:800;letter-spacing:-.04em;line-height:1">Press<span style="background:linear-gradient(100deg,#A78BFA,#F0ABFC);-webkit-background-clip:text;background-clip:text;color:transparent">Go</span></div>
+      <div id="tag" style="font-size:34px;color:#B5B2C5">Tes photos, <span style="color:#C4B5FD;font-weight:700">prêtes en un clic</span>.</div>
+    </div>
+  </section>
+
+  <!-- 2. Le problème -->
+  <section class="scene" id="s2">
+    <div id="probFiles"></div>
+    <div class="cap"><div class="lbl">Le problème</div><h2 class="h">Tes photos, <em>illisibles</em> ?</h2></div>
+  </section>
+
+  <!-- 3. Choisir -->
+  <section class="scene" id="s3">
+    <div class="abs" style="left:210px;right:210px;top:150px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px" id="tasks"></div>
+    <div class="cap"><div class="lbl">Choisir</div><h2 class="h">Dis ce que tu veux <em>faire</em>.</h2></div>
+  </section>
+
+  <!-- 4. Déposer -->
+  <section class="scene" id="s4">
+    <div class="abs" id="veil" style="inset:0;background:rgba(124,58,237,.12)"></div>
+    <div class="abs card" id="dropCard" style="left:610px;top:150px;width:700px;height:440px;border:4px dashed #A78BFA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">
+      <div id="dropIco" class="grad" style="width:120px;height:120px;border-radius:36px;display:flex;align-items:center;justify-content:center;color:#fff"><svg width="58" height="58" viewBox="0 0 24 24" stroke-width="2.4"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+      <div style="font-size:46px;font-weight:800">Lâche tes photos ici</div>
+      <div class="muted" style="font-size:24px">Elles restent sur ton appareil</div>
+    </div>
+    <div id="flying"></div>
+    <div class="cap"><div class="lbl">Déposer</div><h2 class="h">Glisse. <em>C'est tout.</em></h2></div>
+  </section>
+
+  <!-- 5. Convertir -->
+  <section class="scene" id="s5">
+    <div class="abs card" style="left:360px;top:110px;width:1200px;padding:18px 30px" id="list"></div>
+    <div class="abs" id="total" style="left:0;right:0;top:600px;text-align:center;font-size:40px;font-weight:800"></div>
+    <div class="cap" style="top:790px"><div class="lbl">Convertir</div><h2 class="h">Plus légères, <em>sans rien abîmer</em>.</h2></div>
+  </section>
+
+  <!-- 6. Comparer -->
+  <section class="scene" id="s6">
+    <div class="abs" style="left:460px;top:90px;width:1000px;height:600px;border-radius:30px;overflow:hidden" id="cmp">
+      <div class="abs" style="inset:0;background:radial-gradient(circle at 70% 30%,#FDE68A,transparent 40%),linear-gradient(160deg,#F97316,#DB2777 55%,#4C1D95)"></div>
+      <div class="abs" style="left:0;right:0;bottom:0;height:260px;background:linear-gradient(180deg,transparent,#1E1B4B)"></div>
+      <svg class="abs" style="left:0;bottom:0" width="1000" height="300" viewBox="0 0 1000 300" stroke="none"><path d="M0 300V190L140 110L260 170L420 60L560 150L700 90L860 170L1000 120V300Z" fill="#2E1065"/><path d="M0 300V230L180 170L330 220L520 150L700 210L880 160L1000 200V300Z" fill="#170A36"/></svg>
+      <div class="abs" id="after" style="inset:0"></div>
+      <div class="abs" id="bar" style="top:0;bottom:0;width:4px;margin-left:-2px;background:#fff"></div>
+      <div class="abs" id="knob" style="top:270px;width:64px;height:64px;margin-left:-32px;border-radius:99px;background:#fff;color:#1E1B2E;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)"><svg width="30" height="30" viewBox="0 0 24 24" stroke-width="2.6"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div>
+      <div class="abs" style="left:22px;top:22px;padding:8px 14px;border-radius:10px;background:rgba(10,9,17,.75);font-size:22px;font-weight:700">Avant · HEIC 4,2 Mo</div>
+      <div class="abs" style="right:22px;top:22px;padding:8px 14px;border-radius:10px;background:rgba(10,9,17,.75);font-size:22px;font-weight:700">Après · JPG 1,1 Mo</div>
+    </div>
+    <div class="cap"><div class="lbl">Comparer</div><h2 class="h">Tu ne vois <em>aucune différence</em>.</h2></div>
+  </section>
+
+  <!-- 7. Télécharger -->
+  <section class="scene" id="s7">
+    <div class="abs card" id="dlg" style="left:610px;top:70px;width:700px;padding:34px;display:flex;flex-direction:column;gap:22px">
+      <div style="display:flex;gap:18px;align-items:center">
+        <div style="width:64px;height:64px;border-radius:99px;background:rgba(34,197,94,.16);color:#86EFAC;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" stroke-width="2.8"><path d="M5 12l5 5 9-10"/></svg></div>
+        <div><div style="font-size:34px;font-weight:800">Tes 12 images sont prêtes</div><div class="muted" style="font-size:22px">4 fois plus légères (38,4 Mo → 9,7 Mo)</div></div>
+      </div>
+      <div id="optA" style="display:flex;gap:18px;align-items:center;padding:20px;border-radius:20px;border:2px solid #A78BFA;background:rgba(139,92,246,.16)"><div class="grad" style="width:54px;height:54px;border-radius:14px"></div><div><div style="font-size:26px;font-weight:800">Tout dans un seul fichier</div><div class="muted" style="font-size:19px">Double-clique dessus pour retrouver tes images.</div></div></div>
+      <div style="display:flex;gap:18px;align-items:center;padding:20px;border-radius:20px;border:1.5px solid #383647"><div style="width:54px;height:54px;border-radius:14px;background:#22212D"></div><div><div style="font-size:26px;font-weight:800">Chaque image à part</div><div class="muted" style="font-size:19px">12 fichiers dans « Téléchargements ».</div></div></div>
+      <div id="dlBtn" class="grad" style="height:76px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff">Télécharger · 1 fichier, 9,7 Mo</div>
+    </div>
+    <div class="abs" id="toast" style="left:710px;top:640px;width:500px;padding:18px 22px;border-radius:18px;background:#16151F;border:1px solid #2B2A38;border-left:6px solid #86EFAC;font-size:22px;font-weight:700;display:flex;gap:14px;align-items:center"><span style="color:#86EFAC">✓</span> C'est prêt ! Regarde dans « Téléchargements ».</div>
+    <div class="cap" style="top:790px"><div class="lbl">Télécharger</div><h2 class="h">Tout, <em>bien rangé</em>.</h2></div>
+  </section>
+
+  <!-- 8. Confidentiel -->
+  <section class="scene" id="s8">
+    <div class="abs" style="left:0;right:0;top:170px;display:flex;flex-direction:column;align-items:center;gap:20px">
+      <div id="zero" style="font-size:300px;font-weight:800;line-height:1;letter-spacing:-.05em;background:linear-gradient(180deg,#fff,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent">0</div>
+      <div id="zeroTxt" style="font-size:36px;color:#C9C5DA">photo envoyée sur internet</div>
+      <div id="wifi" style="display:flex;align-items:center;gap:14px;padding:14px 26px;border-radius:99px;background:rgba(34,197,94,.12);color:#86EFAC;font-size:24px;font-weight:700"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg>Tout se fait sur ton appareil. Même sans wifi.</div>
+    </div>
+    <div class="cap"><div class="lbl">Confidentiel</div><h2 class="h">Tes photos <em>restent chez toi</em>.</h2></div>
+  </section>
+
+  <!-- 9. Gratuit -->
+  <section class="scene" id="s9">
+    <div class="abs" id="pills" style="left:0;right:0;top:270px;display:flex;justify-content:center;gap:26px"></div>
+    <div class="cap"><div class="lbl">Et en plus</div><h2 class="h">Sur Windows, <em>ou sur le site</em>.</h2></div>
+  </section>
+
+  <!-- 10. Fin -->
+  <section class="scene" id="s10">
+    <div class="abs" style="left:0;right:0;top:290px;display:flex;flex-direction:column;align-items:center;gap:26px" id="endWrap">
+      <svg width="140" height="140" viewBox="0 0 96 96" style="border-radius:36px"><defs><linearGradient id="lg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#F472B6"/></linearGradient></defs><rect width="96" height="96" rx="24" fill="#F2ECFF" stroke="none"/><path d="M30 70C30 44 47 25 74 22C72 47 55 66 30 70Z" fill="url(#lg2)" stroke="none"/><path d="M25 76L64 33" stroke="#1E1B2E" stroke-width="3.5"/><path d="M12 58H22M8 66H18" stroke="#A78BFA" stroke-width="3"/></svg>
+      <div style="font-size:104px;font-weight:800;letter-spacing:-.04em;line-height:1">Press<span style="background:linear-gradient(100deg,#A78BFA,#F0ABFC);-webkit-background-clip:text;background-clip:text;color:transparent">Go</span></div>
+      <div style="font-size:32px;color:#B5B2C5">Gratuit · Sans compte · Sans pub</div>
+      <div id="url" style="margin-top:20px;padding:16px 34px;border-radius:99px;border:1.5px solid #3B3850;font-size:30px;font-weight:700;color:#E9E5F7">Un outil <span style="color:#C4B5FD">webXdev</span></div>
+    </div>
+  </section>
+
+  <svg class="cursor" id="cursor" viewBox="0 0 24 24" style="left:0;top:0;opacity:0"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#111" stroke-width="1.4"/></svg>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const out3 = (x) => 1 - Math.pow(1 - cl(x), 3);
+const inout = (x) => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = (x) => { x = cl(x); const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const fr = (n) => n.toFixed(1).replace('.', ',');
+
+// Scènes : [début, fin] en secondes (60 s, comme la musique)
+const S = { s1: [0, 4.4], s2: [4.2, 10.6], s3: [10.4, 16.8], s4: [16.6, 22.6], s5: [22.4, 29.2], s6: [29, 35.6], s7: [35.4, 42.2], s8: [42, 48.4], s9: [48.2, 54], s10: [53.8, 60] };
+function sceneAlpha(t, [a, b]) { return Math.min(out3((t - a) / .55), out3((b - t) / .45)); }
+
+// ---------- Contenu ----------
+const probNames = ['IMG_2041.HEIC', 'IMG_2042.HEIC', 'scan_facture.png', 'IMG_2043.HEIC', 'photo_identite.jpg', 'IMG_2050.HEIC', 'capture.png', 'IMG_2077.HEIC'];
+const probBadges = ['Impossible d’ouvrir', 'Format non pris en charge', 'Fichier trop lourd (8,2 Mo)', 'Impossible d’ouvrir', 'Refusé : max 1 Mo', 'Format non pris en charge', 'Trop lourd pour un mail', 'Impossible d’ouvrir'];
+$('#probFiles').innerHTML = probNames.map((n, i) => {
+  const x = 230 + (i % 4) * 380, y = 150 + Math.floor(i / 4) * 250;
+  return `<div class="abs pf" style="left:${x}px;top:${y}px;width:340px;padding:22px;border-radius:22px;background:#16151F;border:1px solid #2B2A38">
+    <div style="display:flex;gap:16px;align-items:center"><div style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,${['#FDBA74,#F472B6', '#7DD3FC,#2563EB', '#E9D5FF,#A78BFA', '#FDE68A,#F59E0B'][i % 4]})"></div>
+    <div style="font-size:22px;font-weight:700;word-break:break-all">${n}</div></div>
+    <div class="pb" style="margin-top:16px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:rgba(248,113,113,.16);color:#FCA5A5;font-size:18px;font-weight:700">✕ ${probBadges[i]}</div></div>`;
+}).join('');
+
+const tasks = [
+  ['iPhone', 'JPG', 'Mes photos iPhone ne s’ouvrent pas', 'rgba(251,146,60,.18)', '#FDBA74'],
+  ['8 Mo', '1 Mo', 'Ma photo est trop lourde', 'rgba(96,165,250,.18)', '#93C5FD'],
+  ['3 photos', 'PDF', 'Je veux un seul PDF', 'rgba(248,113,113,.18)', '#FCA5A5'],
+  ['PNG', 'JPG', 'Changer le format', 'rgba(167,139,250,.2)', '#C4B5FD'],
+];
+$('#tasks').innerHTML = tasks.map(([a, b, l, bg, k], i) => `<div class="tk" style="border-radius:30px;overflow:hidden;background:#16151F;border:2px solid #2B2A38">
+  <div style="height:200px;background:${bg};display:flex;align-items:center;justify-content:center;gap:16px;color:${k}"><span class="chip" style="background:#1A1924;color:${k}">${a}</span><span style="font-size:32px;font-weight:800">→</span><span class="chip" style="background:#1A1924;color:${k}">${b}</span></div>
+  <div style="padding:28px 26px 34px;font-size:30px;font-weight:800;line-height:1.2">${l}</div></div>`).join('');
+
+$('#flying').innerHTML = [0, 1, 2, 3, 4].map((i) => `<div class="abs fl" style="width:150px;height:150px;border-radius:22px;background:linear-gradient(135deg,${['#FDBA74,#F472B6', '#7DD3FC,#2563EB', '#FDE68A,#F59E0B', '#86EFAC,#059669', '#E9D5FF,#7C3AED'][i]});box-shadow:0 20px 40px rgba(0,0,0,.5)"></div>`).join('');
+
+const rows = [['IMG_2041.HEIC', 4.2, 1.1], ['IMG_2042.HEIC', 3.8, 0.9], ['vacances_plage.HEIC', 5.1, 1.2], ['scan_facture.png', 2.9, 0.4]];
+$('#list').innerHTML = rows.map(([n], i) => `<div class="row" style="display:grid;grid-template-columns:84px 1fr 220px;gap:24px;align-items:center;padding:16px 0;border-bottom:${i < 3 ? '1px solid #2B2A38' : '0'}">
+  <div style="width:84px;height:84px;border-radius:18px;background:linear-gradient(135deg,${['#FDBA74,#F472B6', '#7DD3FC,#2563EB', '#FDE68A,#F59E0B', '#E9D5FF,#A78BFA'][i]})"></div>
+  <div><div style="font-size:28px;font-weight:700">${n.replace(/\.(HEIC|png)$/, '.jpg')}</div><div class="sz muted" style="font-size:22px"></div><div class="bar" style="margin-top:10px;height:8px;border-radius:9px;background:#2B2A38;overflow:hidden"><i style="display:block;height:100%;width:0" class="grad"></i></div></div>
+  <div class="bd" style="justify-self:end;padding:10px 18px;border-radius:99px;background:rgba(34,197,94,.14);color:#86EFAC;font-size:22px;font-weight:800"></div></div>`).join('');
+
+$('#pills').innerHTML = ['Gratuit', 'Illimité', 'Sans compte', 'Sans pub', 'Hors ligne'].map((p) => `<div class="pill" style="display:flex;align-items:center;gap:14px;padding:22px 34px;border-radius:99px;background:#16151F;border:1.5px solid #2B2A38;font-size:36px;font-weight:800"><span style="color:#A78BFA">✓</span>${p}</div>`).join('') +
+  `<div class="abs" id="devices" style="left:0;right:0;top:40px;display:flex;justify-content:center;gap:60px;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:22px"><div style="width:540px;height:320px;border-radius:18px;border:2px solid #34324A;background:linear-gradient(180deg,#1A1924,#12111A);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(0,0,0,.45)"><div style="height:46px;background:#22212E;display:flex;align-items:center;padding:0 0 0 18px;font-size:19px;color:#B5B2C5;gap:10px"><span style="flex:1">PressGo</span><span style="width:56px;text-align:center">&#8211;</span><span style="width:56px;text-align:center">&#9633;</span><span style="width:56px;text-align:center">&#10005;</span></div><div style="flex:1;display:flex;align-items:center;justify-content:center;gap:16px;font-size:40px;font-weight:800"><svg width="44" height="44" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#F2ECFF"/><path d="M30 70C30 44 47 25 74 22C72 47 55 66 30 70Z" fill="#8B5CF6"/><path d="M25 76L64 33" stroke="#1E1B2E" stroke-width="5"/></svg><span>Press<span style="color:#C4B5FD">Go</span></span></div></div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:22px"><div style="width:540px;height:320px;border-radius:18px;border:2px solid #34324A;background:linear-gradient(180deg,#1A1924,#12111A);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(0,0,0,.45)"><div style="height:46px;background:#22212E;display:flex;align-items:center;padding:0 16px;gap:10px"><i style="width:12px;height:12px;border-radius:9px;background:#4B4860"></i><i style="width:12px;height:12px;border-radius:9px;background:#4B4860"></i><div style="flex:1;margin-left:8px;height:28px;border-radius:9px;background:#14131C;display:flex;align-items:center;padding:0 14px;font-size:17px;color:#B5B2C5">pressgo.webxdev.cloud</div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;gap:16px;font-size:40px;font-weight:800"><svg width="44" height="44" viewBox="0 0 96 96"><rect width="96" height="96" rx="24" fill="#F2ECFF"/><path d="M30 70C30 44 47 25 74 22C72 47 55 66 30 70Z" fill="#8B5CF6"/><path d="M25 76L64 33" stroke="#1E1B2E" stroke-width="5"/></svg><span>Press<span style="color:#C4B5FD">Go</span></span></div></div></div></div>`;
+
+// ---------- Rendu à l'instant t ----------
+function cursor(x, y, a, press = 0) { const c = $('#cursor'); c.style.opacity = a; c.style.transform = `translate(${x}px,${y}px) scale(${1 - press * .18})`; }
+
+window.render = function (t) {
+  for (const [id, r] of Object.entries(S)) {
+    const a = sceneAlpha(t, r);
+    const el = document.getElementById(id);
+    el.style.opacity = a; el.style.display = a <= 0.001 ? 'none' : 'block';
+    el.style.transform = `translateY(${(1 - a) * 18}px)`;
+  }
+  cursor(0, 0, 0);
+
+  // 1. Logo
+  { const l = t - S.s1[0];
+    $('#logo').style.transform = `scale(${lerp(.6, 1, back(l / .9))}) rotate(${lerp(-14, 0, out3(l / .9))}deg)`;
+    $('#speed').style.opacity = cl((l - .6) / .4);
+    $('#word').style.opacity = cl((l - .5) / .5); $('#word').style.transform = `translateY(${lerp(30, 0, out3((l - .5) / .7))}px)`;
+    $('#tag').style.opacity = cl((l - 1.1) / .5); $('#logoWrap').style.transform = `scale(${1 + l * .012})`; }
+
+  // 2. Problème
+  { const l = t - S.s2[0];
+    document.querySelectorAll('.pf').forEach((e, i) => {
+      const k = out3((l - .15 - i * .12) / .5);
+      e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 40}px) rotate(${(i % 2 ? 1 : -1) * (1 - k) * 4}deg)`;
+      const b = e.querySelector('.pb'); const kb = back((l - 1.4 - i * .16) / .4); b.style.opacity = cl((l - 1.4 - i * .16) / .2); b.style.transform = `scale(${lerp(.6, 1, kb)})`;
+      e.style.filter = l > 1.4 + i * .16 ? `grayscale(${cl((l - 3 - i * .05) / 1) * .6})` : 'none';
+    }); }
+
+  // 3. Choisir
+  { const l = t - S.s3[0];
+    document.querySelectorAll('.tk').forEach((e, i) => {
+      const k = out3((l - .2 - i * .14) / .6);
+      e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 60}px)`;
+      const pick = i === 1 && l > 3.3;
+      e.style.borderColor = pick ? '#93C5FD' : '#2B2A38';
+      e.style.transform += pick ? ` translateY(${-10 * out3((l - 3.3) / .3)}px)` : '';
+      e.style.boxShadow = pick ? '0 30px 60px -20px rgba(96,165,250,.5)' : 'none';
+    });
+    if (l > 1.4 && l < 5.6) { const m = inout((l - 1.6) / 1.5); cursor(lerp(1500, 860, m), lerp(900, 420, m), cl((l - 1.4) / .3) * cl((5.6 - l) / .3), l > 3.2 && l < 3.45 ? 1 : 0); } }
+
+  // 4. Déposer
+  { const l = t - S.s4[0];
+    const v = cl((l - .3) / .4);
+    const done = l > 4.15;
+    $('#veil').style.opacity = v * (1 - cl((l - 4.1) / .4)); $('#dropCard').style.opacity = .35 + v * .65;
+    $('#dropCard').style.borderColor = done ? '#86EFAC' : '#A78BFA'; $('#dropCard').style.borderStyle = done ? 'solid' : 'dashed';
+    $('#dropCard').children[1].textContent = done ? '5 photos ajoutées' : 'Lâche tes photos ici';
+    $('#dropCard').children[2].textContent = done ? 'La conversion commence…' : 'Elles restent sur ton appareil';
+    $('#dropIco').style.background = done ? 'linear-gradient(135deg,#22C55E,#16A34A)' : '';
+    $('#dropIco').innerHTML = done ? '<svg width="58" height="58" viewBox="0 0 24 24" stroke-width="2.8"><path d="M5 12l5 5 9-10"/></svg>' : '<svg width="58" height="58" viewBox="0 0 24 24" stroke-width="2.4"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+    $('#dropCard').style.transform = `scale(${lerp(.94, 1, out3((l - .3) / .5)) * (l > 3.8 && l < 4.3 ? 1 - Math.sin((l - 3.8) / .5 * Math.PI) * .04 : 1)})`;
+    $('#dropIco').style.transform = `translateY(${Math.sin(l * 6) * 8}px)`;
+    document.querySelectorAll('.fl').forEach((e, i) => {
+      const m = inout((l - .4 - i * .08) / 3.2);
+      const x = lerp(1700 + i * 30, 885 + (i - 2) * 46, m), y = lerp(860 - i * 40, 300 + Math.abs(i - 2) * 10, m);
+      const drop = cl((l - 3.85) / .35);
+      e.style.opacity = cl((l - .4) / .3) * (1 - drop);
+      e.style.transform = `translate(${x}px,${y + drop * 40}px) rotate(${(i - 2) * 8 * (1 - m * .5)}deg) scale(${1 - drop * .5})`;
+    });
+    if (l > .4 && l < 4.2) { const m = inout((l - .4) / 3.2); cursor(lerp(1790, 990, m), lerp(930, 380, m), 1); } }
+
+  // 5. Convertir
+  { const l = t - S.s5[0];
+    let before = 0, after = 0;
+    document.querySelectorAll('.row').forEach((e, i) => {
+      const [, b, a] = rows[i];
+      const k = out3((l - .2 - i * .15) / .5); e.style.opacity = k; e.style.transform = `translateX(${(1 - k) * 60}px)`;
+      const p = cl((l - 1 - i * .45) / 1.4);
+      e.querySelector('.bar i').style.width = (p * 100) + '%';
+      e.querySelector('.bar').style.opacity = p < 1 ? 1 : 1 - cl((l - 2.4 - i * .45) / .3);
+      const cur = lerp(b, a, inout(p));
+      e.querySelector('.sz').textContent = p < 1 ? `Conversion… ${fr(b)} Mo → ${fr(cur)} Mo` : `HEIC ${fr(b)} Mo → JPG ${fr(a)} Mo`;
+      const bd = e.querySelector('.bd'); bd.textContent = `−${Math.round((1 - a / b) * 100)} %`; bd.style.opacity = cl((p - .98) / .02); bd.style.transform = `scale(${lerp(.6, 1, back((l - 2.4 - i * .45) / .4))})`;
+      before += b; after += cur;
+    });
+    $('#total').innerHTML = `${fr(before)} Mo <span style="color:#8A86A0">→</span> <span style="color:#86EFAC">${fr(after)} Mo</span>`;
+    $('#total').style.opacity = cl((l - 1) / .5); }
+
+  // 6. Comparer
+  { const l = t - S.s6[0];
+    const k = out3((l - .1) / .6); $('#cmp').style.opacity = k; $('#cmp').style.transform = `scale(${lerp(.95, 1, k)})`;
+    const p = 50 + Math.sin((l - 1) * 1.3) * 32 * cl((l - .8) / .6);
+    $('#bar').style.left = p + '%'; $('#knob').style.left = p + '%';
+    $('#after').style.clipPath = `inset(0 0 0 ${p}%)`; }
+
+  // 7. Télécharger
+  { const l = t - S.s7[0];
+    const k = back((l - .1) / .6); $('#dlg').style.opacity = cl((l - .1) / .3); $('#dlg').style.transform = `scale(${lerp(.9, 1, k)})`;
+    const press = l > 3.1 && l < 3.35;
+    $('#dlBtn').style.transform = `scale(${press ? .97 : 1})`; $('#dlBtn').style.filter = l > 2.6 && l < 3.6 ? 'brightness(1.12)' : 'none';
+    const tk = out3((l - 3.6) / .5); $('#toast').style.opacity = tk; $('#toast').style.transform = `translateY(${(1 - tk) * 30}px)`;
+    if (l > .9 && l < 4) { const m = inout((l - 1) / 1.8); cursor(lerp(1600, 1010, m), lerp(950, 560, m), cl((l - .9) / .3) * cl((4 - l) / .3), press ? 1 : 0); } }
+
+  // 8. Confidentiel
+  { const l = t - S.s8[0];
+    const k = back((l - .1) / .8); $('#zero').style.transform = `scale(${lerp(.5, 1, k)})`; $('#zero').style.opacity = cl((l - .1) / .4);
+    $('#zeroTxt').style.opacity = cl((l - .8) / .5);
+    $('#wifi').style.opacity = cl((l - 1.6) / .5); $('#wifi').style.transform = `translateY(${(1 - out3((l - 1.6) / .5)) * 20}px)`; }
+
+  // 9. Gratuit + appareils
+  { const l = t - S.s9[0];
+    const swap = cl((l - 2.6) / .5);
+    document.querySelectorAll('.pill').forEach((e, i) => { const k = back((l - .2 - i * .14) / .5); e.style.opacity = cl((l - .2 - i * .14) / .3) * (1 - swap); e.style.transform = `scale(${lerp(.7, 1, k)}) translateY(${-swap * 40}px)`; });
+    $('#devices').style.opacity = cl((l - 2.9) / .5); $('#devices').style.transform = `translateY(${(1 - out3((l - 2.9) / .6)) * 40}px)`;
+    $('#s9 .cap').style.opacity = cl((l - 2.9) / .4);
+    $('#s9 .h').innerHTML = 'Sur Windows, <em>ou sur le site</em>.'; }
+
+  // 10. Fin
+  { const l = t - S.s10[0];
+    $('#endWrap').style.transform = `scale(${lerp(.92, 1, out3(l / 1)) + l * .006})`;
+    $('#url').style.opacity = cl((l - 1.2) / .6);
+    $('#stage').style.filter = t > 59 ? `brightness(${1 - (t - 59)})` : 'none'; }
+};
+render(0);
+</script>
+</body>
+</html>

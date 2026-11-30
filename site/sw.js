@@ -1,0 +1,28 @@
+// Service worker : la page marche hors ligne (pas utilisé dans l'app Windows).
+const VERSION = 'wx-convert-v13';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('wx-convert-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+
+  if (e.request.method !== 'GET') return;
+
+  // Fichiers du site (dont le décodeur HEIC, mis en cache au premier usage) : d'abord le cache (rapide, hors ligne), mise à jour en arrière-plan.
+  if (url.origin === location.origin) {
+    e.respondWith((async () => {
+      const cache = await caches.open(VERSION);
+      const hit = await cache.match(e.request, { ignoreSearch: url.origin === location.origin });
+      const net = fetch(e.request).then((res) => { if (res.ok || res.type === 'opaque') return cache.put(e.request, res.clone()).then(() => res); return res; }).catch(() => hit);
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net;
+    })());
+  }
+});

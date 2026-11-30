@@ -1,0 +1,14 @@
+{
+  "name": "PressGo · Convertisseur d'images",
+  "short_name": "PressGo",
+  "description": "Convertis tes images sans rien envoyer. Gratuit, illimité, sans compte.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF9F7",
+  "theme_color": "#7C3AED",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

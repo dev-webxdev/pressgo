@@ -853,7 +853,8 @@ function bind() {
     onCycle: (id) => { document.querySelectorAll('#askList [data-ask]').forEach((b) => b.classList.toggle('anim', b.dataset.ask === id)); },
   });
   flux.show(S.intent);
-  $('#heroCta').onclick = () => setView(true);
+  // « Choisir mes photos » : ouvre directement la fenêtre de choix ; ensuite « Que veux-tu en faire ? »
+  $('#heroCta').onclick = () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; $('#pick').click(); };
   $('#homeLink').onclick = (e) => { if (document.body.classList.contains('mode-app')) { e.preventDefault(); setView(false); } };
   // liens « #faq », « #comment »… depuis l'appli : retour à l'accueil, puis on descend à la bonne section
   document.addEventListener('click', (e) => {

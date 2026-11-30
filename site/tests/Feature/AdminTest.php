@@ -55,7 +55,7 @@ class AdminTest extends TestCase
 
     public function test_les_pages_admin_demandent_une_connexion(): void
     {
-        foreach (['/admin', '/admin/statistiques', '/admin/messages', '/admin/bugs', '/admin/contenu'] as $url) {
+        foreach (['/admin', '/admin/boite', '/admin/contenu', '/admin/statistiques', '/admin/messages', '/admin/bugs'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
         $this->post('/admin/zero-utilisateurs')->assertRedirect('/login');
@@ -78,7 +78,8 @@ class AdminTest extends TestCase
         $this->post('/admin/connexion', ['email' => 'admin@example.com', 'password' => 'un-mot-de-passe', 'remember' => '1'])
             ->assertRedirect('/admin');
         $this->assertAuthenticated();
-        $this->get('/admin')->assertOk()->assertSee('Tableau de bord');
+        $this->get('/admin')->assertOk()->assertSee('Vue d\'ensemble', false)->assertSee('Boîte de réception')->assertSee('Contenu du site')
+            ->assertHeader('Content-Security-Policy', SecurityHeaders::CSP_ADMIN);
 
         $this->post('/admin/deconnexion')->assertRedirect('/admin/connexion');
         $this->assertGuest();
@@ -105,25 +106,70 @@ class AdminTest extends TestCase
     public function test_pages_admin_connecte(): void
     {
         $this->actingAs(User::factory()->create());
-        Message::create(['type' => 'idee', 'body' => 'Une idée <script>x</script>', 'status' => 'nouveau']);
+        $m = Message::create(['type' => 'idee', 'body' => 'Une idée <script>x</script>', 'status' => 'nouveau']);
 
-        $this->get('/admin')->assertOk()->assertSee('Tableau de bord')->assertSee('Images converties')
-            ->assertSee('1'."\u{202F}".'027')->assertSee('Visiteurs uniques')->assertSee('Une personne est comptée une fois par jour, sans cookie.');
-        $this->get('/admin/statistiques?jours=90')->assertOk()
-            ->assertSee('Images converties par jour')->assertSee('Photos iPhone → JPG')->assertSee('PDF trop lourd')
-            ->assertSee('Tout dans un seul fichier')->assertSee('Visiteurs uniques par jour')->assertSee('Utilisateurs de l\'appli (par jour)', false)
-            ->assertSee('1.1.0')->assertSee('France')->assertSee('v1.0.0');
-        $this->get('/admin/messages')->assertOk()->assertSee('Une idée')->assertDontSee('<script>x</script>', false);
-        $this->get('/admin/bugs')->assertOk()->assertSee('La photo &lt;b&gt;bloque&lt;/b&gt;', false)->assertDontSee('Une PR');
-        $this->get('/admin/contenu')->assertOk()->assertSee('Bandeau d\'annonce', false)->assertSee('Est-ce que PressGo compte quelque chose ?');
+        // Vue d'ensemble : chiffres clés, graphiques par jour et tout ce qu'avait la page Statistiques
+        $this->get('/admin')->assertOk()->assertSee('Images converties')
+            ->assertSee('1'."\u{202F}".'027')->assertSee('Visiteurs uniques')->assertSee('Une personne est comptée une fois par jour, sans cookie.')
+            ->assertSee("Utilisateurs de l'appli (par jour)")->assertSee('Téléchargements')
+            ->assertSee('Visiteurs uniques par jour')->assertSee('Images converties par jour')->assertSee('Nouvelles installations par jour')
+            ->assertSee('Téléchargements par jour')
+            ->assertSee('Photos iPhone → JPG')->assertSee('PDF trop lourd')->assertSee('Tout dans un seul fichier')
+            ->assertSee("Dans l'appli Windows")->assertSee('France')
+            ->assertSee('v1.1.0')->assertSee('dernière')->assertSee('v1.0.0')
+            ->assertSee(route('admin.refresh'), false)->assertSee(route('admin.zero'), false)->assertSee(route('admin.zero.usage'), false);
+        foreach ([7, 30, 90, 365] as $d) {
+            $this->get('/admin?jours='.$d)->assertOk()->assertSee('Images converties par jour');
+        }
         $this->assertDatabaseHas('download_snapshots', ['version' => 'v1.1.0', 'count' => 12]);
+
+        // Boîte de réception : messages du site et bugs GitHub dans la même liste
+        $this->get('/admin/boite')->assertOk()->assertSee('Une idée')->assertDontSee('<script>x</script>', false)
+            ->assertSee(route('admin.messages.show', $m), false)
+            ->assertSee('GitHub #7')->assertSee('La photo &lt;b&gt;bloque&lt;/b&gt;', false)->assertDontSee('Une PR')
+            // pastille du menu : 1 message pas lu + 1 bug ouvert
+            ->assertSee('<span class="nb" title="messages pas encore lus et bugs ouverts">2</span>', false);
+        $this->get('/admin/boite?filtre=site')->assertOk()->assertSee('Une idée')->assertDontSee('GitHub #7');
+        $this->get('/admin/boite?filtre=site&statut=regle')->assertOk()->assertDontSee('Une idée')->assertSee('Aucun message avec ce filtre.');
+        $this->get('/admin/boite?filtre=github')->assertOk()->assertDontSee('Une idée')->assertSee('GitHub #7');
+        $this->get('/admin/boite?filtre=non-lus')->assertOk()->assertSee('Une idée')->assertSee('GitHub #7');
+        $m->update(['status' => 'en_cours']);
+        $this->get('/admin/boite?filtre=non-lus')->assertOk()->assertDontSee('Une idée');
+
+        $this->get('/admin/contenu')->assertOk()->assertSee('Bandeau d\'annonce', false)->assertSee('Est-ce que PressGo compte quelque chose ?');
+    }
+
+    public function test_les_anciennes_adresses_menent_aux_nouvelles_pages(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/admin/statistiques?jours=90')->assertStatus(301)->assertRedirect('/admin?jours=90');
+        $this->get('/admin/statistiques')->assertRedirect('/admin?jours=30');
+        $this->get('/admin/messages')->assertStatus(301)->assertRedirect('/admin/boite?filtre=site');
+        $this->get('/admin/messages?statut=nouveau')->assertRedirect('/admin/boite?filtre=non-lus');
+        $this->get('/admin/messages?statut=regle&type=bug')->assertRedirect('/admin/boite?filtre=site&statut=regle&type=bug');
+        $this->get('/admin/bugs')->assertStatus(301)->assertRedirect('/admin/boite?filtre=github');
+        $this->post('/admin/boite/actualiser')->assertRedirect();
+    }
+
+    public function test_evolution_par_rapport_a_la_periode_d_avant(): void
+    {
+        $stats = app(Stats::class);
+        // les signaux du faux GoatCounter sont tous d'aujourd'hui : rien sur la période d'avant
+        $this->assertSame(['visits' => 0, 'launches' => 0, 'images' => 0], $stats->previousUsage(30));
+        // une remise à zéro récente : on ne compare plus ce qu'elle touche
+        $stats->setVisitsZero();
+        $p = $stats->previousUsage(30);
+        $this->assertNull($p['visits']);
+        $this->assertSame(0, $p['images']);
+        $stats->setUsageZero();
+        $this->assertNull($stats->previousUsage(30));
     }
 
     public function test_sans_cle_goatcounter_un_message_clair(): void
     {
         config(['services.goatcounter.token' => null]);
         $this->actingAs(User::factory()->create());
-        $this->get('/admin/statistiques')->assertOk()->assertSee('Clé GoatCounter manquante');
+        $this->get('/admin')->assertOk()->assertSee('Clé GoatCounter manquante')->assertSee('v1.1.0');
     }
 
     public function test_message_changer_etat_et_note(): void
@@ -131,12 +177,13 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create());
         $m = Message::create(['type' => 'bug', 'body' => 'Bug', 'email' => 'a@b.fr', 'status' => 'nouveau']);
 
-        $this->get("/admin/messages/{$m->id}")->assertOk()->assertSee('mailto:a%40b.fr', false)->assertSee('Site web');
+        $this->get("/admin/messages/{$m->id}")->assertOk()->assertSee('mailto:a%40b.fr', false)->assertSee('Site web')
+            ->assertSee(route('admin.inbox'), false)->assertSee('Supprimer le message');
         $this->patch("/admin/messages/{$m->id}", ['status' => 'regle'])->assertRedirect();
         $this->patch("/admin/messages/{$m->id}", ['note' => 'Corrigé en 1.1.1'])->assertRedirect();
         $this->assertSame('regle', $m->fresh()->status);
         $this->assertSame('Corrigé en 1.1.1', $m->fresh()->note);
-        $this->delete("/admin/messages/{$m->id}")->assertRedirect('/admin/messages');
+        $this->delete("/admin/messages/{$m->id}")->assertRedirect('/admin/boite');
         $this->assertSame(0, Message::count());
     }
 
@@ -191,7 +238,7 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->get('/admin')->assertSee('Visiteurs uniques comptés depuis le premier signal reçu.')
             ->assertSee('Les visiteurs du site seront comptés à partir de maintenant', false);
-        $this->get('/admin/statistiques')->assertSee(route('admin.zero.visits'), false);
+        $this->get('/admin')->assertSee(route('admin.zero.visits'), false);
         $this->assertSame(9, app(Stats::class)->usage(30)['visits']);
 
         // les visites d'avant la remise à zéro ne comptent plus ; le reste n'est pas touché

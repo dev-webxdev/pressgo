@@ -3,26 +3,60 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Message;
-use App\Services\GitHub;
 use App\Services\Stats;
 use Illuminate\Http\Request;
 
-/** Tableau de bord : les chiffres clés, avec des liens vers le détail. */
+/**
+ * Vue d'ensemble : les chiffres clés (visiteurs, appli, images, téléchargements), un graphique par jour
+ * et toutes les répartitions de l'ancienne page Statistiques.
+ */
 class DashboardController extends Controller
 {
-    public function index(Request $request, Stats $stats, GitHub $github)
+    public function index(Request $request, Stats $stats)
     {
-        // le tableau de bord propose 7 jours, 30 jours ou 1 an (pas 90 jours, réservé aux statistiques)
-        $days = Stats::period($request, [7, 30, 365]);
+        $days = Stats::period($request);
+
+        // relevé du jour des téléchargements (mis à jour à chaque visite, la tâche du soir fait le reste)
+        $stats->snapshot();
+
+        $usage = $stats->usage($days);
+        $ok = ! isset($usage['error']);
+        // « 7 / 30 derniers jours » de l'appli ont besoin d'au moins 30 jours de données
+        $usage30 = $days >= 30 || ! $ok ? $usage : $stats->usage(30);
+        $before = $ok ? $stats->previousUsage($days) : null;
+
+        // téléchargements par jour, sur deux périodes : la première moitié sert de comparaison
+        $daily = $stats->dailyDownloads($days);
+        $daily2 = $stats->dailyDownloads(2 * $days);
+
+        // évolution en % par rapport à la période d'avant, seulement si les deux périodes sont comptées en entier
+        $pct = fn ($now, $prev) => $prev ? (int) round(($now - $prev) / $prev * 100) : null;
+        $change = [
+            'visits' => $ok ? $pct($usage['visits'], $before['visits'] ?? null) : null,
+            'app' => $ok ? $pct($usage['launches'], $before['launches'] ?? null) : null,
+            'images' => $ok ? $pct($usage['images'], $before['images'] ?? null) : null,
+            'downloads' => $daily2['complete']
+                ? $pct($daily['total'], array_sum(array_filter(array_slice($daily2['days'], 0, $days), fn ($v) => $v !== null)))
+                : null,
+        ];
 
         return view('admin.dashboard', [
             'days' => $days,
-            'usage' => $stats->usage($days),
+            'usage' => $usage,
+            'usage30' => $usage30,
+            'change' => $change,
             'gh' => $stats->downloadsSinceZero(),
-            'newMessages' => Message::newCount(),
-            'openBugs' => $github->openCount(),
+            'daily' => $daily,
+            'usageZero' => $stats->usageZero(),
+            'visitsZero' => $stats->visitsZero(),
+            'downloadsZero' => $stats->downloadsZero(),
         ]);
+    }
+
+    /** Ancienne page Statistiques : tout est maintenant dans la Vue d'ensemble. */
+    public function oldStats(Request $request)
+    {
+        return redirect()->route('admin.dashboard', ['jours' => Stats::period($request)], 301);
     }
 
     /** « Actualiser » : on oublie le cache pour relire GoatCounter et GitHub. */

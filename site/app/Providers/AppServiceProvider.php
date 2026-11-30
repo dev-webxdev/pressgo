@@ -45,15 +45,12 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // espace admin : pastilles du menu (messages à lire, bugs ouverts)
+        // espace admin : pastille de la Boîte de réception (messages pas encore lus + bugs ouverts sur GitHub)
         View::composer('admin.layout', function ($view) {
             if (! auth()->check()) {
                 return;
             }
-            $view->with([
-                'navNewMessages' => Message::newCount(),
-                'navOpenBugs' => app(GitHub::class)->openCount(),
-            ]);
+            $view->with('navInbox', Message::newCount() + (app(GitHub::class)->openCount() ?? 0));
         });
     }
 }

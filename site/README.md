@@ -9,10 +9,10 @@ de « Nous écrire » et ajoute un **espace admin**, le même que celui de Media
 | Partie | Adresse | Contenu |
 |---|---|---|
 | **Convertisseur** | `/` (et `/index.html`) | La page de toujours : 5 choix, conversion sur l'appareil, FAQ |
-| **Nous écrire** | `/contact.html` | Le formulaire : le message arrive dans l'admin (Messages) |
-| **Admin** | `/admin` | Tableau de bord, Statistiques, Messages, Bugs, Contenu du site |
+| **Nous écrire** | `/contact.html` | Le formulaire : le message arrive dans l'admin (Boîte de réception) |
+| **Admin** | `/admin` | Vue d'ensemble, Boîte de réception, Contenu du site |
 
-`/statistiques.html` (l'ancienne page publique) mène maintenant à `/admin/statistiques`.
+`/statistiques.html` (l'ancienne page publique) mène maintenant à l'admin (`/admin/statistiques`, qui ouvre la Vue d'ensemble).
 Une adresse inconnue ramène au convertisseur, comme avant.
 
 ### Le convertisseur (rien n'a changé pour les visiteurs)
@@ -26,12 +26,15 @@ Une adresse inconnue ramène au convertisseur, comme avant.
 
 ### L'espace admin (comme MediaManager)
 - **Connexion** `/admin/connexion` : un seul compte, « Rester connecté », 5 essais par minute (et 20 par heure pour une même adresse).
-- **Tableau de bord** : images converties, visites du site, lancements de l'app, téléchargements, messages et bugs à traiter.
-- **Statistiques** (7 / 30 / 90 jours, 1 an) : images par jour, par choix et par façon de les recevoir, site ou app,
-  visites par jour, parcours de l'app (téléchargements → installations → utilisateurs actifs), versions, pays,
-  téléchargements de l'installateur par jour et par version. « Remettre à zéro » sans rien effacer chez GoatCounter ni GitHub.
-- **Messages** : ceux de « Nous écrire » (site et app Windows), avec état (nouveau, en cours, réglé), note privée et « Répondre par e-mail ».
-- **Bugs** : les issues GitHub de `dev-webxdev/pressgo`.
+- **Vue d'ensemble** `/admin` (7 / 30 / 90 jours, 1 an) : 4 chiffres clés (visiteurs uniques, utilisateurs de l'appli,
+  images converties, téléchargements) avec l'évolution par rapport à la période d'avant quand elle se calcule,
+  un graphique par jour pour chacun (et les nouvelles installations), les répartitions en onglets (par choix, site / appli,
+  façon de les recevoir, pays, parcours de l'appli Windows) et les versions de l'appli (utilisation et téléchargements GitHub).
+  Le menu « ⋯ » garde les actions rares : actualiser, « Remettre à zéro » sans rien effacer chez GoatCounter ni GitHub.
+- **Boîte de réception** `/admin/boite` : les messages de « Nous écrire » (site et app Windows) et les issues GitHub
+  de `dev-webxdev/pressgo` dans une seule liste (Tout, Non lus, Messages du site, Bugs GitHub). Un message s'ouvre
+  sur sa page : état (nouveau = pas lu, en cours, réglé), note privée, « Répondre par e-mail », suppression.
+  Les anciennes adresses `/admin/statistiques`, `/admin/messages` et `/admin/bugs` mènent aux nouvelles pages.
 - **Contenu du site** : bandeau d'annonce, titre de l'accueil et questions fréquentes, sans toucher au code.
   Tant que rien n'est changé, le site affiche le texte d'origine.
 

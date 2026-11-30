@@ -7,130 +7,132 @@
 <title>@yield('title', 'Admin') — PressGo</title>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  /* Espace admin : même présentation que celui de MediaManager (fond noir, Inter), aux couleurs de PressGo (violet) */
+  /* Espace admin : fond clair, cartes blanches, accent violet → rose */
   :root {
-    --bg: #000; --card: #141414; --card2: #1c1c1c; --line: #2a2a2a;
-    --text: #f2f2f2; --muted: #9a9a9a; --faint: #6f6f6f;
-    --accent: #8b5cf6; --accent-d: #6d28d9; --accent-soft: rgba(139, 92, 246, .18);
-    --ok: #3fcf6e; --radius: 8px;
+    --txt: #111; --txt2: #666; --txt3: #a1a1a1; --line: #ebebeb; --line2: #d4d4d4;
+    --bg: #fafafa; --card: #fff; --acc: #7c5cff; --acc2: #ec4899; --acc-soft: #f3f0ff;
+    --ok: #16a34a; --err: #dc2626; --grad: linear-gradient(135deg, var(--acc), var(--acc2));
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; line-height: 1.5; }
-  body::before { content: ""; position: fixed; inset: -30% -20% auto; height: 60%; pointer-events: none; z-index: -1;
-    background: radial-gradient(closest-side, rgba(139,92,246,.16), transparent 72%); }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
-  a { color: inherit; }
-  button, select, input, textarea { font: inherit; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--txt); font: 400 14px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
   form { margin: 0; }
-  .btn { font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 9px 18px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-  .btn:hover { background: var(--accent-d); }
-  .btn.ghost { background: rgba(255,255,255,.08); color: #ddd; }
-  .btn.ghost:hover { background: rgba(255,255,255,.15); color: #fff; }
-  .btn.sm { padding: 6px 12px; font-size: 13px; }
-  .input { background: #222; color: #fff; border: 1px solid transparent; border-radius: 4px; padding: 10px 12px; outline: 0; width: 100%; }
-  .input:focus { border-color: #fff; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 900; font-size: 20px; letter-spacing: -.03em; }
-  .brand img { width: 32px; height: 32px; border-radius: 7px; }
-  .brand b { color: var(--accent); font-weight: 900; }
-  .badge { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 4px; }
-  /* fenêtre de confirmation (remplace la fenêtre grise du navigateur) */
-  .mm-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.72); animation: mm-fade .15s ease; }
-  .mm-modal { width: min(440px, 100%); background: #181818; border-radius: 10px; box-shadow: 0 30px 90px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); padding: 24px 24px 20px; animation: mm-rise .2s cubic-bezier(.2,.8,.2,1); }
-  .mm-modal .mm-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 14px; }
-  .mm-modal .mm-ic svg { width: 22px; height: 22px; }
-  .mm-modal h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
-  .mm-modal p { margin: 0 0 20px; color: #bdbdbd; font-size: 14.5px; }
+  svg.i { width: 16px; height: 16px; flex: none; }
+
+  /* ───── structure : menu à gauche, page à droite ───── */
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+  .side { background: #fff; border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; padding: 4px 8px 16px; }
+  .logo img { width: 24px; height: 24px; border-radius: 6px; }
+  .logo em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--acc); background: var(--acc-soft); border-radius: 5px; padding: 1px 6px; }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; white-space: nowrap; border-radius: 9px; color: var(--txt2); font-weight: 500; transition: background .15s, color .15s; }
+  .nav:hover { background: var(--bg); color: var(--txt); }
+  .nav.on { background: var(--bg); color: var(--txt); box-shadow: inset 0 0 0 1px var(--line); }
+  .nb { margin-left: auto; font-size: 11px; font-weight: 600; color: #fff; background: var(--grad); border-radius: 999px; padding: 0 7px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .side .bas { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 2px; }
+  .side .bas a, .side .bas button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; color: var(--txt2); font-size: 13px; border-radius: 8px; background: none; border: 0; text-align: left; }
+  .side .bas a:hover, .side .bas button:hover { background: var(--bg); color: var(--txt); }
+  main { padding: 24px 32px 56px; max-width: 1100px; width: 100%; animation: apparait .35s ease; }
+  @keyframes apparait { from { opacity: 0; transform: translateY(6px); } }
+
+  /* ───── éléments communs ───── */
+  .tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tete h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+  .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; font-weight: 500; font-size: 13px; background: #111; color: #fff; border: 1px solid #111; white-space: nowrap; transition: opacity .15s, border-color .15s; }
+  .btn:hover { opacity: .88; }
+  .btn.l { background: #fff; color: var(--txt); border-color: var(--line); }
+  .btn.l:hover { opacity: 1; border-color: var(--line2); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn.dgr { color: var(--err); }
+  .carte { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 12px; }
+  .carte h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .s { font-size: 12.5px; color: var(--txt3); }
+  .note { color: var(--txt3); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+  .vide { color: var(--txt3); font-size: 13px; padding: 8px 0; }
+  .errbox { background: #fff; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-top: 12px; }
+  .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 2px; }
+  .seg a, .seg button { padding: 4px 10px; border-radius: 6px; font-size: 12.5px; color: var(--txt2); font-weight: 500; border: 0; background: none; line-height: 1.5; }
+  .seg a:hover, .seg button:hover { color: var(--txt); }
+  .seg .on, .seg .on:hover { background: #111; color: #fff; }
+  .input { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; background: #fff; outline: 0; transition: border-color .15s; }
+  .input:focus { border-color: #111; }
+  textarea.input { resize: vertical; min-height: 70px; }
+
+  /* ───── menu « ⋯ » ───── */
+  .plus { position: relative; }
+  .plus > summary { list-style: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--txt2); }
+  .plus > summary::-webkit-details-marker { display: none; }
+  .plus > summary:hover, .plus[open] > summary { border-color: var(--line2); color: var(--txt); }
+  .plus .menu { position: absolute; right: 0; top: 38px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.25); padding: 6px; width: 290px; z-index: 20; animation: apparait .2s ease; }
+  .menu .grp { padding: 4px 0; border-top: 1px solid var(--line); }
+  .menu .grp:first-child { border-top: 0; }
+  .menu .gt { font-size: 11px; font-weight: 600; color: var(--txt3); text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px 0; }
+  .menu .info { display: block; color: var(--txt3); font-size: 11.5px; padding: 0 10px 2px; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px; font-size: 13px; background: none; border: 0; }
+  .menu button:hover { background: var(--bg); }
+  .menu button small { display: block; color: var(--txt3); font-size: 11.5px; }
+
+  /* ───── fenêtre de confirmation ───── */
+  .mm-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(17,17,17,.35); backdrop-filter: blur(2px); animation: mm-fade .15s ease; }
+  .mm-modal { width: min(420px, 100%); background: #fff; border-radius: 14px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.35), 0 0 0 1px var(--line); padding: 22px 22px 18px; animation: mm-rise .2s cubic-bezier(.2,.8,.2,1); }
+  .mm-modal .mm-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-soft); color: var(--acc); margin-bottom: 12px; }
+  .mm-modal .mm-ic svg { width: 19px; height: 19px; }
+  .mm-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .mm-modal p { margin: 0 0 18px; color: var(--txt2); font-size: 13.5px; }
   .mm-modal .mm-acts { display: flex; justify-content: flex-end; gap: 8px; }
   @keyframes mm-fade { from { opacity: 0; } }
   @keyframes mm-rise { from { opacity: 0; transform: translateY(10px) scale(.98); } }
   /* notification après une action */
-  .mm-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px;
-    background: #242424; border-left: 4px solid var(--ok); border-radius: 6px; padding: 12px 16px; box-shadow: 0 16px 40px rgba(0,0,0,.7); font-size: 14px; font-weight: 600;
-    animation: mm-rise .25s cubic-bezier(.2,.8,.2,1); transition: opacity .3s, transform .3s; }
-  .mm-toast.err { border-left-color: var(--accent); }
-  .mm-toast svg { width: 18px; height: 18px; color: var(--ok); flex: none; }
-  .mm-toast.err svg { color: var(--accent); }
+  .mm-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 9px; background: #111; color: #fff; border-radius: 10px; padding: 10px 14px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.45); font-size: 13px; font-weight: 500; animation: mm-rise .25s cubic-bezier(.2,.8,.2,1); transition: opacity .3s, transform .3s; max-width: calc(100% - 32px); }
+  .mm-toast svg { width: 16px; height: 16px; color: #4ade80; flex: none; }
+  .mm-toast.err svg { color: #f472b6; }
   .mm-toast.out { opacity: 0; transform: translate(-50%, 10px); }
-  /* menu de l'espace admin */
-  .nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
-  .nav .links { display: flex; gap: 2px; background: var(--card); border-radius: 6px; padding: 3px; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-  .nav .links::-webkit-scrollbar { display: none; }
-  .nav .links a { flex: none; color: #aaa; font-weight: 700; font-size: 13.5px; padding: 7px 12px; border-radius: 4px; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .nav .links a:hover { color: #fff; background: rgba(255,255,255,.06); }
-  .nav .links a.on { background: #fff; color: #000; }
-  .pill { min-width: 19px; height: 19px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 800; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
-  .pill.grey { background: #3a3a3a; }
-  .nav .sp { flex: 1; }
-  @media (max-width: 760px) { .nav { gap: 10px; } .nav .links { order: 3; width: 100%; } }
-  /* éléments communs des pages */
-  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-  .top h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -.03em; }
-  .sp { flex: 1; }
-  .seg { display: inline-flex; background: var(--card2); border-radius: 5px; padding: 3px; gap: 2px; flex-wrap: wrap; }
-  .seg a { color: #aaa; font-weight: 700; font-size: 13.5px; padding: 6px 12px; border-radius: 3px; text-decoration: none; }
-  .seg a.on { background: #fff; color: #000; }
-  .lead { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
-  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 36px 0 6px; }
-  h2 { font-size: 24px; font-weight: 900; letter-spacing: -.03em; margin: 0 0 14px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-  .tile { background: var(--card); border-radius: var(--radius); padding: 16px 18px; text-decoration: none; display: block; }
-  a.tile:hover { background: #1a1a1a; }
-  .tile.main { background: linear-gradient(160deg, rgba(139,92,246,.22), var(--card) 60%); box-shadow: inset 0 0 0 1px rgba(139,92,246,.35); }
-  .tile .label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  .tile .value { font-size: 42px; font-weight: 900; letter-spacing: -.05em; line-height: 1.05; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
-  .tile.main .value { color: var(--accent); }
-  .tile .hint { color: var(--muted); font-size: 12.5px; }
-  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-top: 10px; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
-  .card h3 { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .rows { display: flex; flex-direction: column; gap: 8px; }
-  .row { display: grid; grid-template-columns: minmax(80px, 140px) 1fr 52px; align-items: center; gap: 10px; font-size: 13.5px; }
-  .row .k { color: #ddd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .track { background: var(--card2); border-radius: 4px; height: 18px; overflow: hidden; }
-  .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
-  .row.white .track i { background: #e5e5e5; }
-  .row .n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .empty { color: var(--faint); font-size: 13.5px; padding: 6px 0; }
-  .note { color: var(--faint); font-size: 12.5px; margin-top: 10px; }
-  .errbox { background: var(--card); border: 1px solid rgba(139,92,246,.45); border-radius: var(--radius); padding: 16px 18px; color: #ddd6fe; }
-  .zero { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-  .more { color: var(--accent); font-weight: 700; font-size: 13.5px; text-decoration: none; }
-  .more:hover { text-decoration: underline; }
-  @media (max-width: 560px) { .tile .value { font-size: 34px; } .row { grid-template-columns: 90px 1fr 44px; } .top h1 { font-size: 24px; } }
+
+  /* ───── téléphone : le menu passe en haut ───── */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: sticky; top: 0; z-index: 30; height: auto; flex-direction: row; align-items: center; gap: 4px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+    .side::-webkit-scrollbar { display: none; }
+    .logo { padding: 4px 8px 4px 0; }
+    .logo span, .logo em { display: none; }
+    .nav { padding: 6px 9px; font-size: 13px; }
+    .nav svg { display: none; }
+    .side .bas { margin: 0 0 0 auto; border: 0; padding: 0; display: flex; }
+    .side .bas a, .side .bas button { padding: 6px 8px; font-size: 12.5px; white-space: nowrap; }
+    .side .bas .txt { display: none; }
+    main { padding: 18px 16px 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   @yield('style')
 </style>
 </head>
 <body>
-<div class="wrap">
 @auth
-  @php
-    $navItems = [
-      ['admin.dashboard', 'Tableau de bord', null, 'admin.dashboard'],
-      ['admin.stats', 'Statistiques', null, 'admin.stats'],
-      ['admin.messages', 'Messages', $navNewMessages ?? 0, 'admin.messages*'],
-      ['admin.bugs', 'Bugs', $navOpenBugs ?? null, 'admin.bugs*'],
-      ['admin.content', 'Contenu du site', null, 'admin.content*'],
-    ];
-  @endphp
-  <header class="nav">
-    <a class="brand" href="{{ route('admin.dashboard') }}"><img src="/icon.svg" alt=""><span>Press<b>Go</b></span></a>
-    <span class="badge">Admin</span>
-    <span class="sp"></span>
-    <a class="btn ghost sm" href="/" target="_blank" rel="noopener">Voir le site</a>
-    <form method="POST" action="{{ route('admin.logout') }}" data-confirm-title="Se déconnecter ?" data-confirm-ok="Se déconnecter" data-confirm="Tu devras retaper ton e-mail et ton mot de passe pour revenir.">@csrf<button class="btn ghost sm" type="submit">Se déconnecter</button></form>
-    <nav class="links" aria-label="Menu de l'espace admin">
-      @foreach ($navItems as [$route, $label, $count, $pattern])
-        <a href="{{ route($route) }}" class="{{ request()->routeIs($pattern) ? 'on' : '' }}">{{ $label }}@if ($count)<span class="pill {{ $route === 'admin.bugs' ? 'grey' : '' }}" title="{{ $route === 'admin.bugs' ? 'bugs ouverts' : 'messages nouveaux' }}">{{ $count }}</span>@endif</a>
-      @endforeach
-    </nav>
-  </header>
-@endauth
+<div class="app">
+  <aside class="side">
+    <a class="logo" href="{{ route('admin.dashboard') }}"><img src="/icon.svg" alt=""><span>PressGo</span> <em>admin</em></a>
+    <a class="nav {{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg>Vue d'ensemble</a>
+    <a class="nav {{ request()->routeIs('admin.inbox', 'admin.messages.*') ? 'on' : '' }}" href="{{ route('admin.inbox') }}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/></svg>Boîte de réception @if (! empty($navInbox))<span class="nb" title="messages pas encore lus et bugs ouverts">{{ $navInbox }}</span>@endif</a>
+    <a class="nav {{ request()->routeIs('admin.content*') ? 'on' : '' }}" href="{{ route('admin.content') }}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg>Contenu du site</a>
+    <div class="bas">
+      <a href="/" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>Voir le site</a>
+      <form method="POST" action="{{ route('admin.logout') }}" data-confirm-title="Se déconnecter ?" data-confirm-ok="Se déconnecter" data-confirm="Tu devras retaper ton e-mail et ton mot de passe pour revenir.">@csrf<button type="submit"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="txt">Se déconnecter</span></button></form>
+    </div>
+  </aside>
+  <main>
 @yield('content')
+  </main>
 </div>
+@else
+@yield('content')
+@endauth
 
 @if (session('ok') || session('erreur'))
   <div class="mm-toast {{ session('erreur') ? 'err' : '' }}" role="status" id="mm-toast">
@@ -144,8 +146,8 @@
 @endif
 
 <script>
-// Confirmation au style du site : un formulaire avec data-confirm="…" demande d'abord (titre : data-confirm-title, bouton : data-confirm-ok)
 (function () {
+  // Confirmation au style du site : un formulaire avec data-confirm="…" demande d'abord (titre : data-confirm-title, bouton : data-confirm-ok)
   document.addEventListener('submit', function (e) {
     var f = e.target;
     if (!f.dataset.confirm || f.dataset.confirmed) return;
@@ -154,7 +156,7 @@
     o.className = 'mm-overlay';
     o.innerHTML = '<div class="mm-modal" role="dialog" aria-modal="true">' +
       '<div class="mm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>' +
-      '<h3></h3><p></p><div class="mm-acts"><button type="button" class="btn ghost" data-a="non">Annuler</button><button type="button" class="btn" data-a="oui"></button></div></div>';
+      '<h3></h3><p></p><div class="mm-acts"><button type="button" class="btn l" data-a="non">Annuler</button><button type="button" class="btn" data-a="oui"></button></div></div>';
     o.querySelector('h3').textContent = f.dataset.confirmTitle || 'Confirmer';
     o.querySelector('p').textContent = f.dataset.confirm;
     o.querySelector('[data-a="oui"]').textContent = f.dataset.confirmOk || 'Continuer';
@@ -174,6 +176,23 @@
     document.addEventListener('keydown', key);
     document.body.appendChild(o);
     o.querySelector('[data-a="oui"]').focus();
+  });
+  // menu « ⋯ » : se ferme en cliquant ailleurs ou avec Échap
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.plus[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('details.plus[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
+  // onglets : [data-tabs] contient des boutons [data-tab] qui montrent le panneau [data-panel] du même nom
+  document.querySelectorAll('[data-tabs]').forEach(function (box) {
+    var group = box.dataset.tabs;
+    box.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        box.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+        document.querySelectorAll('[data-panel^="' + group + ':"]').forEach(function (p) { p.hidden = p.dataset.panel !== group + ':' + b.dataset.tab; });
+      });
+    });
   });
   // la notification disparaît toute seule
   var t = document.getElementById('mm-toast');

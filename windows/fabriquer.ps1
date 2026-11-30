@@ -2,7 +2,9 @@
 #   .\fabriquer.ps1
 # Résultat : out\PressGo_Setup.exe, à joindre à une version GitHub (Releases) : c'est ce que donne le bouton
 # « Télécharger pour Windows » du site (lien …/releases/latest/download/PressGo_Setup.exe).
-$ErrorActionPreference = "Stop"
+# Pas de « Stop » global : Windows PowerShell 5 prendrait les messages d'information de Tauri et cargo
+# pour des erreurs. On vérifie plutôt le code de sortie de chaque étape.
+$ErrorActionPreference = "Continue"
 $root = $PSScriptRoot
 # Dossier de compilation au chemin court (Windows refuse les chemins de plus de 260 caractères).
 $env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA "Temp\pgo-target"
@@ -20,5 +22,5 @@ if ($LASTEXITCODE -ne 0) { throw "Compilation de l'installateur échouée" }
 
 New-Item -ItemType Directory -Force (Join-Path $root "out") | Out-Null
 $out = Join-Path $root "out\PressGo_Setup.exe"
-Copy-Item (Join-Path $env:CARGO_TARGET_DIR "release\pressgo-installer.exe") $out -Force
+Copy-Item (Join-Path $env:CARGO_TARGET_DIR "release\pressgo-installer.exe") $out -Force -ErrorAction Stop
 Write-Host "PressGo $v prêt : $out" -ForegroundColor Green

@@ -571,6 +571,25 @@ window.addEventListener('beforeunload', (e) => {
 // Mac : Cmd au lieu de Ctrl dans les astuces.
 if (/Mac/.test(navigator.platform) && !isTouch) document.querySelectorAll('kbd.mod').forEach((k) => (k.textContent = '⌘ Cmd'));
 renderIntents(); bind(); detectAvif(); restore();
+// App Windows : mise à jour automatique depuis GitHub (vérifiée par signature), sans fenêtre d'installation.
+// Trouvée et mise en place en arrière-plan : active au prochain lancement, ou tout de suite avec « Redémarrer ».
+async function checkUpdate() {
+  const { invoke } = window.__TAURI__.core;
+  try {
+    const u = await invoke('check_update');
+    if (!u) return;
+    await invoke('install_update', { version: u.version });
+    const bar = document.createElement('div');
+    bar.className = 'update-bar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span class="update-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+      <span class="update-txt"><b>PressGo ${esc(u.version)} est prêt</b><small>Il s'ouvrira au prochain lancement. Tes photos en cours sont gardées.</small></span>
+      <button type="button" class="update-go">Redémarrer</button><button type="button" class="update-x" aria-label="Plus tard">×</button>`;
+    bar.querySelector('.update-go').onclick = () => { persist(); setTimeout(() => invoke('restart_app'), 900); };
+    bar.querySelector('.update-x').onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  } catch { /* hors ligne ou GitHub injoignable : on réessaiera au prochain lancement */ }
+}
+if (APP) setTimeout(checkUpdate, 4000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !APP) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Pour les tests manuels dans la console.

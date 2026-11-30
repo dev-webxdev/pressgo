@@ -23,6 +23,16 @@ télécharge tout dans un seul fichier ou image par image.
 
 Pas d'app iPhone ni Android.
 
+L'app Windows **se met à jour toute seule** : au lancement, elle regarde s'il y a une nouvelle version sur GitHub,
+la télécharge, vérifie sa signature et l'installe sans fenêtre.
+
+## Publier une nouvelle version
+```powershell
+.\publier.ps1 -Notes "Ce qui change"
+```
+GitHub fabrique, signe et publie tout seul (environ 15 min). Les PressGo déjà installés se mettent à jour d'eux-mêmes.
+La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans le secret GitHub `TAURI_SIGNING_PRIVATE_KEY`.
+
 ## Dans ce dépôt
 | Dossier | Contenu |
 |---|---|

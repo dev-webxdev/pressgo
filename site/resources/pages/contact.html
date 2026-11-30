@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nous écrire · PressGo</title>
 <meta name="description" content="Un problème, une idée, une question sur PressGo ? Écris-nous.">
-<meta name="theme-color" content="#7C3AED">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -13,27 +13,34 @@
 <script type="module" src="contact.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./" aria-label="PressGo, accueil"><img src="icon.svg" alt="" width="36" height="36"><b>Press<span>Go</span></b></a>
-  <button type="button" class="theme-btn" id="themeBtn">Thème</button>
+<header class="hd solid" id="hd">
+  <div class="hd-in">
+    <div class="hd-l"><a class="logo" href="./" aria-label="PressGo, accueil"><img src="icon.svg" alt="" width="24" height="24"><span>PressGo</span></a></div>
+    <nav class="hd-nav" aria-label="PressGo"><a href="./#comment">Comment ça marche</a><a href="./#faq">Questions</a></nav>
+    <div class="hd-r">
+      <a class="btn l sm hd-contact" href="contact.html" aria-current="page" aria-label="Un bug ? Une idée ?"><span class="tl-long">Un bug ? Une idée ?</span><span class="tl-short">Un bug ?</span></a>
+      <button type="button" class="theme-btn" id="themeBtn">Thème</button>
+    </div>
+  </div>
 </header>
 
-<main class="wrap contact">
+<main class="contact">
+  <div class="halo" aria-hidden="true"></div>
   <a class="back" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Revenir au convertisseur</a>
 
-  <section class="hero left">
+  <section class="c-hero">
     <h1>Nous écrire</h1>
     <p>Un problème, une idée, une question ? Une vraie personne lit chaque message.</p>
   </section>
 
-  <form class="card contact-card" id="form" novalidate>
-    <fieldset class="dl">
+  <form class="contact-card" id="form" novalidate>
+    <fieldset>
       <legend><h2>C'est à propos de quoi ?</h2></legend>
       <div class="kinds" role="radiogroup" aria-label="Sujet du message" id="kinds">
-        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="bug"><span class="kind-ico bug" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/></svg></span><b>Quelque chose ne marche pas</b><small>Une photo qui ne passe pas, un bouton bloqué…</small></button>
-        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="idea"><span class="kind-ico idea" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>J'ai une idée</b><small>Un format, un outil, une amélioration…</small></button>
-        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="question"><span class="kind-ico q" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></span><b>J'ai une question</b><small>Comment faire, où sont mes fichiers…</small></button>
-        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="other"><span class="kind-ico other" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>Autre chose</b><small>Un merci fait toujours plaisir aussi.</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="bug"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/></svg></span><b>Quelque chose ne marche pas</b><small>Une photo qui ne passe pas, un bouton bloqué…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="idea"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>J'ai une idée</b><small>Un format, un outil, une amélioration…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="question"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></span><b>J'ai une question</b><small>Comment faire, où sont mes fichiers…</small></button>
+        <button type="button" class="kind" role="radio" aria-checked="false" data-kind="other"><span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>Autre chose</b><small>Un merci fait toujours plaisir aussi.</small></button>
       </div>
     </fieldset>
 
@@ -54,39 +61,37 @@
     </label>
 
     <label class="inline" id="techWrap" hidden><input type="checkbox" id="tech" checked> <span>Ajouter les infos de mon navigateur <span class="muted">(aide à trouver le problème, rien de personnel)</span></span></label>
-    <p class="muted tech-preview" id="techPreview" hidden></p>
+    <p class="tech-preview" id="techPreview" hidden></p>
 
     <input class="sr" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Ne pas remplir">
-    <button type="submit" class="cta big" id="send">Envoyer mon message</button>
-    <p class="muted center">Le message part directement, sans ouvrir ta messagerie. Ton adresse sert seulement à te répondre.</p>
+    <button type="submit" class="btn cta-big" id="send">Envoyer mon message</button>
+    <p class="note center">Le message part directement, sans ouvrir ta messagerie. Ton adresse sert seulement à te répondre.</p>
   </form>
 
-  <section class="card sent" id="sent" hidden tabindex="-1">
+  <section class="sent" id="sent" hidden tabindex="-1">
     <span class="ok-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
     <h2>Message envoyé, merci !</h2>
     <p>Il est bien arrivé. Si tu as laissé ton e-mail, tu auras une réponse dès que possible.</p>
-    <div class="row-actions"><a class="ghost" href="./" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">Revenir au convertisseur</a><button type="button" class="ghost" id="again">Écrire un autre message</button></div>
+    <div class="row-actions"><a class="btn l sm" href="./">Revenir au convertisseur</a><button type="button" class="btn l sm" id="again">Écrire un autre message</button></div>
   </section>
 
-  <section class="card fallback" id="fallback" hidden aria-live="polite">
+  <section class="fallback" id="fallback" hidden aria-live="polite">
     <h2 id="sendErr">Le message n'est pas parti.</h2>
     <p>Écris-le par e-mail à <a id="mailLink" href="#"></a> (ton message est déjà prêt dans le lien), ou copie-le.</p>
-    <div class="row-actions"><button type="button" class="ghost" id="copy">Copier mon message</button><button type="button" class="ghost" id="copyAddr">Copier l'adresse</button></div>
+    <div class="row-actions"><button type="button" class="btn l sm" id="copy">Copier mon message</button><button type="button" class="btn l sm" id="copyAddr">Copier l'adresse</button></div>
   </section>
 
-  <section class="faq small-faq">
+  <section class="small-faq">
     <h2>Avant d'écrire, peut-être la réponse est ici</h2>
-    <details><summary>Ma photo d'iPhone ne passe pas</summary><p>Choisis la carte « Mes photos iPhone ne s'ouvrent pas ». Si ça bloque encore, utilise Chrome ou Safari à jour, puis écris-nous en précisant le modèle d'iPhone.</p></details>
+    <details><summary>Ma photo d'iPhone ne passe pas</summary><p>Choisis « Photos iPhone ». Si ça bloque encore, utilise Chrome ou Safari à jour, puis écris-nous en précisant le modèle d'iPhone.</p></details>
     <details><summary>Où sont mes fichiers ?</summary><p>Sur ordinateur : dans le dossier « Téléchargements ». Sur iPhone : app « Fichiers », puis « Téléchargements ».</p></details>
-    <details><summary>Mes photos sont-elles envoyées quelque part ?</summary><p>Non. Tout se fait sur ton appareil. Même ce formulaire n'envoie rien tout seul : c'est toi qui envoies l'e-mail.</p></details>
+    <details><summary>Mes photos sont-elles envoyées quelque part ?</summary><p>Non. Tout se fait sur ton appareil. Seul ce message part, quand tu cliques sur « Envoyer ».</p></details>
   </section>
 </main>
 
 <footer class="site-foot">
-  <div class="foot-in">
-    <div class="foot-brand"><span>PressGo est un outil <strong>webXdev</strong> : des outils gratuits, sans pub et sans compte.</span></div>
-    <nav aria-label="webXdev"><a href="#">Tous les outils webXdev</a><a href="#">Pourquoi webXdev ?</a><a href="contact.html" aria-current="page">Contact</a></nav>
-  </div>
+  <div class="w foot-in"><span>PressGo est un outil <strong>webXdev</strong> : gratuit, sans pub et sans compte.</span>
+    <nav aria-label="webXdev"><a href="#">Tous les outils webXdev</a><a href="#">Pourquoi webXdev ?</a><a href="contact.html" aria-current="page">Un bug ? Une idée ?</a></nav></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="toast-ico" aria-hidden="true"></span><span class="toast-msg" id="toastMsg"></span><button type="button" class="toast-x" id="toastX" aria-label="Fermer le message">×</button></div>

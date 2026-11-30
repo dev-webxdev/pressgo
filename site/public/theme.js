@@ -8,6 +8,8 @@
   };
   var LABEL = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
   var NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+  // le script tourne : les apparitions au défilement peuvent cacher les blocs en attendant (voir style.css, .js .in)
+  document.documentElement.classList.add('js');
   // bandeau d'annonce du site déjà fermé : caché dès l'affichage, sans clignoter (voir common.js)
   try { var bnx = localStorage.getItem('wx-bn-x'); if (bnx) document.documentElement.setAttribute('data-bnx', bnx); } catch (e) { /* navigation privée */ }
   function get() { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } }
@@ -16,7 +18,7 @@
     else document.documentElement.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
     var meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.setAttribute('content', dark ? '#12111A' : '#7C3AED');
+    if (meta) meta.setAttribute('content', dark ? '#0b0b0e' : '#ffffff');
     var b = document.getElementById('themeBtn');
     if (b) {
       b.innerHTML = ICONS[t] + '<span>' + LABEL[t] + '</span>';

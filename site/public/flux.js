@@ -1,0 +1,114 @@
+// Accueil : schéma animé « Flux » (les 5 cas à gauche, la boîte « Ton choix » au centre, les photos prêtes à droite),
+// apparitions douces au défilement et en-tête qui se floute. Rien n'est envoyé : c'est une simple démonstration.
+// Survol de la liste des cas : le défilement automatique se met en pause (rien ne bouge). Clic : on choisit ce cas.
+import { $ } from './common.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS = 'http://www.w3.org/2000/svg';
+const Y = [38, 100, 162, 224, 286];
+const path = (y) => `M200 ${y} C 320 ${y}, 330 190, 372 190`;
+export const CAS = [
+  { id: 'iphone', mot: 'envoyer', choix: 'iPhone → JPG', regle: 'Format : <b>JPG</b>', noms: ['IMG_2041.jpg', 'IMG_2042.jpg', 'IMG_2043.jpg'], g: '✓ HEIC → JPG' },
+  { id: 'mail', mot: 'envoyer', choix: 'Alléger', regle: 'Chaque photo : <b>moins de 1 Mo</b>', noms: ['vacances.jpg', 'plage.jpg', 'diner.jpg'], g: '✓ 8,4 Mo → 0,9 Mo' },
+  { id: 'pdfsmall', mot: 'déposer', choix: 'Alléger un PDF', regle: 'Le PDF fera : <b>moins de 2 Mo</b>', noms: ['dossier.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 Mo → 1,8 Mo' },
+  { id: 'pdf', mot: 'imprimer', choix: 'Un seul PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['papiers.pdf', 'page 2', 'page 3'], g: '✓ 3 photos → 1 PDF' },
+  { id: 'other', mot: 'partager', choix: 'Changer le format', regle: 'Format : <b>JPG</b>', noms: ['logo.jpg', 'capture.jpg', 'icone.jpg'], g: '✓ PNG → JPG' },
+];
+// Le mot en couleur du titre ne change que s'il fait partie de ces mots (le titre est modifiable dans l'admin).
+const MOTS = new Set(CAS.map((c) => c.mot));
+
+/** Apparitions au chargement et au défilement, en-tête flouté dès qu'on descend. */
+export function initReveal() {
+  const hd = $('#hd');
+  const onScroll = () => hd.classList.toggle('solid', scrollY > 10);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const els = [...document.querySelectorAll('.home .in, .hero > h1, .hero > p')];
+  els.forEach((el) => el.classList.add('in'));
+  if (reduce || !('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('vu')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('vu'); io.unobserve(e.target); } }), { threshold: 0.12 });
+  let k = 0;
+  els.forEach((el) => { if (el.closest('.hero')) el.style.transitionDelay = (k++ * 0.08) + 's'; io.observe(el); });
+}
+
+/**
+ * Schéma animé. onPick(id) : un cas est cliqué. onDropClick(id) : la boîte du centre est cliquée (avant l'ouverture
+ * de la fenêtre de choix des fichiers). Renvoie { visible(on) } pour couper l'animation quand l'accueil est caché.
+ */
+export function initFlux({ onPick, onDropClick }) {
+  const flux = $('#flux');
+  if (!flux) return { visible() {} };
+  const bases = $('#fluxBases'), flows = $('#fluxFlows'), pt = $('#fluxPt'), out = $('#fluxOut'), prog = $('#fluxProg');
+  const flowEls = Y.map((y) => {
+    const b = document.createElementNS(NS, 'path'); b.setAttribute('d', path(y)); b.setAttribute('class', 'base'); bases.appendChild(b);
+    const f = document.createElementNS(NS, 'path'); f.setAttribute('d', path(y)); f.setAttribute('class', 'flow'); flows.appendChild(f);
+    return f;
+  });
+  const chips = [...document.querySelectorAll('#fluxSrc .chip')];
+
+  // titre : le mot en couleur a sa propre ligne, il glisse de bas en haut sans faire bouger le reste
+  const em = document.querySelector('.hero h1 em');
+  let mot = null;
+  if (em) {
+    mot = document.createElement('span');
+    mot.textContent = em.textContent;
+    em.textContent = ''; em.appendChild(mot);
+    if (!MOTS.has(mot.textContent.trim())) mot = null; // titre personnalisé : on n'y touche pas
+  }
+
+  let cur = -1, timer = 0, paused = false, shown = true, motTimer = 0, outTimer = 0;
+  function choisir(i) {
+    if (i === cur) return;
+    cur = i;
+    const c = CAS[i];
+    chips.forEach((ch, k) => ch.classList.toggle('on', k === i));
+    flowEls.forEach((f, k) => f.classList.toggle('on', k === i));
+    pt.setAttribute('path', path(Y[i]));
+    $('#fluxChoix').textContent = c.choix;
+    $('#fluxRegle').innerHTML = c.regle;
+    if (mot && mot.textContent !== c.mot) {
+      clearTimeout(motTimer);
+      if (reduce) mot.textContent = c.mot;
+      else {
+        mot.classList.add('part'); // l'ancien mot monte et s'efface
+        motTimer = setTimeout(() => {
+          mot.textContent = c.mot;
+          mot.classList.remove('part'); mot.classList.add('arrive'); // le nouveau se place en dessous, invisible
+          void mot.offsetWidth;
+          mot.classList.remove('arrive'); // puis remonte à sa place
+        }, 350);
+      }
+    }
+    // la barre se remplit, puis les photos sortent à droite
+    out.classList.remove('on');
+    clearTimeout(outTimer);
+    prog.style.transition = 'none'; prog.style.width = '0';
+    if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => { prog.style.transition = 'width 1.1s ease'; prog.style.width = '100%'; }));
+    else prog.style.width = '100%';
+    outTimer = setTimeout(() => {
+      ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
+      $('#fluxG').textContent = c.g;
+      out.classList.add('on');
+    }, reduce ? 0 : 1100);
+  }
+  const suivant = () => choisir((cur + 1) % CAS.length);
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
+  for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
+    el.addEventListener('mouseenter', () => { paused = true; auto(); });
+    el.addEventListener('mouseleave', () => { paused = false; auto(); });
+    el.addEventListener('focusin', () => { paused = true; auto(); });
+    el.addEventListener('focusout', () => { paused = false; auto(); });
+  }
+  document.addEventListener('visibilitychange', auto);
+  chips.forEach((ch, k) => ch.addEventListener('click', () => { choisir(k); onPick(CAS[k].id); }));
+  $('#fluxDrop').addEventListener('click', () => onDropClick(CAS[Math.max(0, cur)].id));
+  $('#fluxChange').addEventListener('click', () => onPick(CAS[Math.max(0, cur)].id));
+
+  /** Affiche un cas précis (ex. le dernier choisi) sans attendre le défilement. */
+  function show(id) { const k = CAS.findIndex((c) => c.id === id); if (k >= 0) choisir(k); }
+  show(CAS[0].id); auto();
+  return {
+    show,
+    visible(on) { shown = on; auto(); },
+  };
+}

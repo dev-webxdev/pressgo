@@ -24,9 +24,11 @@ class SiteContent
                 'link' => '',
             ],
             'hero' => [
-                'title' => "Que veux-tu faire avec tes photos\u{00A0}?",
-                'title_em' => '',
-                'lead' => "Choisis ce qui te ressemble. C'est gratuit, sans compte, et tes photos (et tes PDF) restent sur ton appareil.",
+                // la fin du titre (en couleur) a sa propre ligne ; sur l'accueil, elle change selon le cas choisi
+                // (« envoyer », « déposer », « imprimer », « partager ») tant qu'elle reste l'un de ces mots
+                'title' => 'Tes photos, prêtes à',
+                'title_em' => 'envoyer',
+                'lead' => 'Convertis, allège, rassemble en PDF. Rien ne quitte ton appareil.',
             ],
             // « compteur » : la question sous laquelle se trouve le bouton « Ne pas compter mes visites »
             'faq' => [

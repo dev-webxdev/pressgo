@@ -15,7 +15,7 @@ class SiteTest extends TestCase
     {
         $r = $this->get('/')->assertOk()
             ->assertSee('<title>PressGo · Convertis tes photos gratuitement</title>', false)
-            ->assertSee('Que veux-tu faire avec tes photos')
+            ->assertSee('Tes photos, prêtes à <em>envoyer</em>', false)
             ->assertSee('<script type="module" src="app.js"></script>', false)
             ->assertSee('id="intents"', false)
             ->assertSee('Questions fréquentes')
@@ -34,11 +34,64 @@ class SiteTest extends TestCase
 
     public function test_les_adresses_du_site_statique_marchent_toujours(): void
     {
-        $this->get('/index.html')->assertOk()->assertSee('Que veux-tu faire avec tes photos');
+        $this->get('/index.html')->assertOk()->assertSee('Tes photos, prêtes à');
         $this->get('/contact.html')->assertOk()->assertSee('Nous écrire')->assertSee('<script type="module" src="contact.js"></script>', false);
         $this->get('/contact.html?sujet=bug')->assertOk();
         $this->get('/statistiques.html')->assertRedirect('/admin/statistiques');
         $this->get('/une-page-qui-n-existe-pas')->assertRedirect('/');
+    }
+
+    public function test_l_en_tete_mene_a_un_bug_une_idee(): void
+    {
+        foreach (['/', '/contact.html'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('class="btn l sm hd-contact" href="contact.html"', false)
+                ->assertSee('<span class="tl-long">Un bug ? Une idée ?</span>', false)
+                ->assertSee('id="themeBtn"', false)
+                // pied de page : le même lien
+                ->assertSee('<a href="contact.html"', false);
+        }
+        // pas de « Choisir mes photos » dans l'en-tête de l'accueil
+        $html = $this->get('/')->getContent();
+        $header = substr($html, strpos($html, '<header'), strpos($html, '</header>') - strpos($html, '<header'));
+        $this->assertStringNotContainsString('Choisir mes photos', $header);
+        $this->get('/contact.html')->assertSee('aria-current="page" aria-label="Un bug ? Une idée ?"', false);
+    }
+
+    public function test_l_accueil_a_les_cinq_cas_et_l_appli(): void
+    {
+        $r = $this->get('/')->assertOk();
+        // schéma animé de l'accueil : les 5 cas, la boîte « Ton choix »
+        foreach (['iphone', 'mail', 'pdfsmall', 'pdf', 'other'] as $cas) {
+            $r->assertSee('data-case="'.$cas.'"', false);
+        }
+        $r->assertSee('Clique sur ton cas')
+            ->assertSee('<label class="dz" for="pick" id="fluxDrop">', false)
+            ->assertSee('Ton choix')
+            // l'appli : liste des cas, zone de dépôt, liste, comparaison, résultat, téléchargement
+            ->assertSee('id="intents"', false)
+            ->assertSee('<label class="drop" id="drop" for="pick">', false)
+            ->assertSee('<input id="pick" type="file" multiple', false)
+            ->assertSee('<ul class="files" id="files"></ul>', false)
+            ->assertSee('id="restoreYes"', false)->assertSee('id="restoreNo"', false)
+            ->assertSee('id="clearAll"', false)
+            ->assertSee('id="compare"', false)->assertSee('data-z="fit"', false)
+            ->assertSee('id="howZip"', false)->assertSee('id="howEach"', false)->assertSee('id="howPdf"', false)
+            ->assertSee('id="dlGo"', false)
+            ->assertSee('Images envoyées sur internet : 0')
+            ->assertSee('<script src="theme.js"></script>', false);
+    }
+
+    public function test_les_reperes_du_contenu_restent_dans_la_page(): void
+    {
+        // l'admin (Contenu du site) remplace ce qu'il y a entre ces repères
+        $html = file_get_contents(resource_path('pages/index.html'));
+        foreach (['titre', 'faq'] as $bloc) {
+            $this->assertStringContainsString('<!-- contenu:'.$bloc.' ', $html);
+            $this->assertStringContainsString('<!-- /contenu:'.$bloc.' -->', $html);
+        }
+        $this->get('/')->assertSee('<!-- contenu:faq', false)->assertSee('<!-- /contenu:faq -->', false)
+            ->assertSee('<!-- contenu:titre', false)->assertSee('<!-- /contenu:titre -->', false);
     }
 
     public function test_une_vraie_icone_favicon_ico(): void

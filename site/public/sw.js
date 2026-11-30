@@ -1,6 +1,6 @@
 // Service worker : la page marche hors ligne (pas utilisé dans l'app Windows).
-const VERSION = 'wx-convert-v18';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js', 'common.js', 'pdf-slim.js', 'pdf-slim-worker.js', 'pdf-raster.js'];
+const VERSION = 'wx-convert-v20';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js', 'common.js', 'flux.js', 'pdf-slim.js', 'pdf-slim-worker.js', 'pdf-raster.js'];
 // Les bibliothèques PDF (vendor/, ~2,3 Mo) ne sont pas préchargées : elles sont mises en cache la première fois
 // qu'on allège un PDF, comme le décodeur HEIC. La première visite reste légère.
 

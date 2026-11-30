@@ -35,7 +35,7 @@ class AdminTest extends TestCase
                 ['path_id' => 2, 'path' => '/app/1.1.0', 'count' => 3, 'stats' => [$this->day(3)]],
                 ['path_id' => 3, 'path' => '/installation/1.1.0', 'count' => 2, 'stats' => [$this->day(2)]],
                 ['path_id' => 4, 'path' => '/images/iphone/site/12', 'count' => 2, 'stats' => [$this->day(2)]],
-                ['path_id' => 5, 'path' => '/images/pdfsmall/app/3', 'count' => 1, 'stats' => [$this->day(1)]],
+                ['path_id' => 5, 'path' => 'images/pdfsmall/app/3', 'count' => 1, 'stats' => [$this->day(1)]],
                 ['path_id' => 6, 'path' => '/images/mail/site/99999', 'count' => 1, 'stats' => [$this->day(1)]],
                 ['path_id' => 7, 'path' => '/telechargement/zip/site', 'count' => 2, 'stats' => [$this->day(2)]],
                 ['path_id' => 8, 'path' => '/telechargement/une/app', 'count' => 1, 'stats' => [$this->day(1)]],

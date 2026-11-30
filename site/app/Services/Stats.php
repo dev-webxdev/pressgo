@@ -60,6 +60,8 @@ class Stats
     /** Découpe un chemin envoyé par stats.js, ou null (« /test » et autres). */
     public static function parsePath(string $path): ?array
     {
+        // GoatCounter enregistre les « évènements » (images, téléchargements) sans le « / » du début
+        $path = '/'.ltrim($path, '/');
         if (preg_match('#^/site/?$#', $path)) {
             return ['kind' => 'site'];
         }
@@ -84,7 +86,7 @@ class Stats
         return $this->zeroAt('usage_zero');
     }
 
-    /** Par défaut le compte repart de maintenant : l'heure en cours est exclue, GoatCounter ne compte qu'heure par heure. */
+    /** Par défaut le compte repart de maintenant. GoatCounter compte heure par heure : l'heure en cours reste comptée, pour voir tout de suite un essai fait juste après. */
     public function setUsageZero(?Carbon $at = null): void
     {
         $this->setZeroAt('usage_zero', $at);
@@ -245,7 +247,7 @@ class Stats
             // signaux par jour, après la remise à zéro : avant rien ne compte ; le jour même, seulement les heures pleines qui suivent
             $z = $p['kind'] === 'site' ? $visitsZero : $zero;
             $zeroDay = $z?->toDateString();
-            $zeroHour = $z ? ($z->minute || $z->second ? $z->hour + 1 : $z->hour) : 0;
+            $zeroHour = $z ? $z->hour : 0; // l'heure de la remise à zéro est comptée (un essai juste après apparaît tout de suite)
             $perDay = [];
             foreach ($h['stats'] ?? [] as $s) {
                 $day = $s['day'] ?? '';

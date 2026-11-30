@@ -162,7 +162,6 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .sheet.vraie .ph{background-color:var(--bg2);background-size:cover;background-position:center;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--txt2)}
 .sheet.vraie small{color:var(--acc)}
 /* vraie photo : fiche bien droite et sans reflet, sinon l'image paraît floue */
-.out.on .sheet.vraie{transform:none}
 .sheet.vraie .ph::after{display:none}
 .sheet.vraie .ph{image-rendering:auto;backface-visibility:hidden}
 .s1{left:0;top:30px}.s2{left:30px;top:15px}.s3{left:60px;top:0}

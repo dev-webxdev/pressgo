@@ -92,7 +92,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
         $('#fluxG').textContent = c.g;
       }
       out.classList.add('on');
-    }, reduce ? 0 : 1100);
+    }, reduce ? 0 : apercu ? 420 : 1100); // vraies photos : la barre est cachée, elles reviennent vite
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
   function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, hold ? 2600 : 3600); }

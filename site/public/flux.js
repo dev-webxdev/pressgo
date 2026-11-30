@@ -92,10 +92,10 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
         $('#fluxG').textContent = c.g;
       }
       out.classList.add('on');
-    }, reduce ? 0 : apercu ? 420 : 1100); // vraies photos : la barre est cachée, elles reviennent vite
+    }, reduce ? 0 : 1100); // même rythme avec ou sans les vraies photos
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
-  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, hold ? 2600 : 3600); }
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, 3600); }
   // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
   for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
     el.addEventListener('mouseenter', () => { paused = true; auto(); });

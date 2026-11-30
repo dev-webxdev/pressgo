@@ -711,6 +711,8 @@ function bind() {
     onPick: (id) => { if (pendingHome.length) return chooseHome(id); openCase(id); setView(true); },
     // depuis l'accueil, on ne choisit pas encore de cas : la fenêtre accepte photos et PDF, on demande quoi faire après
     onDropClick: () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; },
+    // pendant le choix, le cas animé est aussi surligné dans « Que veux-tu en faire ? »
+    onCycle: (id) => { document.querySelectorAll('#askList [data-ask]').forEach((b) => b.classList.toggle('anim', b.dataset.ask === id)); },
   });
   flux.show(S.intent);
   $('#heroCta').onclick = () => setView(true);

@@ -35,7 +35,7 @@ export function initReveal() {
  * Schéma animé. onPick(id) : un cas est cliqué. onDropClick(id) : la boîte du centre est cliquée (avant l'ouverture
  * de la fenêtre de choix des fichiers). Renvoie { visible(on) } pour couper l'animation quand l'accueil est caché.
  */
-export function initFlux({ onPick, onDropClick }) {
+export function initFlux({ onPick, onDropClick, onCycle }) {
   const flux = $('#flux');
   if (!flux) return { visible() {} };
   const bases = $('#fluxBases'), flows = $('#fluxFlows'), pt = $('#fluxPt'), out = $('#fluxOut'), prog = $('#fluxProg');
@@ -56,7 +56,7 @@ export function initFlux({ onPick, onDropClick }) {
     if (!MOTS.has(mot.textContent.trim())) mot = null; // titre personnalisé : on n'y touche pas
   }
 
-  let cur = -1, timer = 0, paused = false, shown = true, hold = false, motTimer = 0, outTimer = 0;
+  let cur = -1, timer = 0, paused = false, shown = true, hold = false, apercu = false, motTimer = 0, outTimer = 0;
   function choisir(i) {
     if (i === cur) return;
     cur = i;
@@ -79,6 +79,8 @@ export function initFlux({ onPick, onDropClick }) {
         }, 350);
       }
     }
+    if (onCycle) onCycle(c.id);
+    if (apercu) return; // les vraies photos restent affichées à droite
     // la barre se remplit, puis les photos sortent à droite
     out.classList.remove('on');
     clearTimeout(outTimer);
@@ -92,7 +94,7 @@ export function initFlux({ onPick, onDropClick }) {
     }, reduce ? 0 : 1100);
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
-  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && !hold && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, hold ? 2600 : 3600); }
   // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
   for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
     el.addEventListener('mouseenter', () => { paused = true; auto(); });
@@ -124,7 +126,8 @@ export function initFlux({ onPick, onDropClick }) {
         const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
         const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
       });
-      if (!list || !list.length) { const k = Math.max(0, cur); cur = -1; choisir(k); return; }
+      if (!list || !list.length) { apercu = false; const k = Math.max(0, cur); cur = -1; choisir(k); return; }
+      apercu = true;
       clearTimeout(outTimer);
       const ordre = [2, 1, 0]; // 1re photo sur la fiche de devant
       sheets.forEach((sh, k) => { if (!ordre.slice(0, list.length).includes(k)) sh.style.display = 'none'; });

@@ -66,9 +66,9 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .mode-app .hd-in{max-width:none;padding:0 20px;height:56px;display:flex}
 .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
 .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;flex:none}
-.logo img{width:26px;height:26px;transition:transform .4s}
+.logo img,.logo .logo-svg{width:34px;height:34px;transition:transform .4s;color:var(--txt);flex:none}
 .logo:hover img{transform:rotate(-12deg) scale(1.1)}
-.mode-app .logo{font-size:15px;gap:9px}.mode-app .logo img{width:24px;height:24px}
+.mode-app .logo{font-size:15px;gap:9px}.mode-app .logo img,.mode-app .logo .logo-svg{width:30px;height:30px}
 .fil{color:var(--txt3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fil b{color:var(--txt);font-weight:500}
 .hd-nav{display:flex;gap:30px;font-size:14px;color:var(--txt2)}
@@ -488,7 +488,6 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 }
 
 /* ===== Accueil : photos déposées, la boîte du centre propose quoi en faire ===== */
-.centre.asking{animation:none}
 .centre.asking > .tete,.centre.asking > .dz,.centre.asking > .prog-l,.centre.asking > .row{display:none}
 .ask{animation:askIn .3s ease}
 @keyframes askIn{from{opacity:0;transform:translateY(6px)}}
@@ -507,3 +506,5 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 .ask-list button em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:999px;padding:1px 8px;white-space:nowrap}
 .ask-list button.conseil{border-color:var(--txt);box-shadow:0 6px 16px -10px var(--shadow)}
 .ask-list button.conseil i{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.ask-list button.anim{border-color:var(--txt3);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 14%,transparent)}
+.ask-list button.anim i{background:linear-gradient(135deg,var(--acc),var(--acc2))}

@@ -313,8 +313,8 @@ function setView(app, { replace = false, push = true } = {}) {
   document.body.classList.toggle('mode-app', app);
   flux?.visible(!app);
   void replace; void push; // plus de changement d'adresse : tout se passe sur l'accueil
-  if (app && !was) requestAnimationFrame(() => $('#app').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
-  if (!app && was) $('#flux').scrollIntoView({ behavior: 'auto', block: 'center' });
+  // outil ouvert : la page reste en haut (titre + outil juste dessous), sans descendre
+  if (app && !was && scrollY > 0) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 // ---------- Accueil : on dépose d'abord, on choisit quoi faire ensuite ----------
 let pendingHome = [], thumbUrls = [];
@@ -369,6 +369,12 @@ function chooseHome(id) {
   if (list.length) addFiles(list);
 }
 function cancelHome() { pendingHome = []; closeAsk(); }
+/** Plus aucune photo : on revient à l'accueil de départ (schéma animé), en haut de la page. */
+function backHome() {
+  setView(false);
+  $('#resumeHome').hidden = true;
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 
 function openCase(id) {
   const it = INTENTS.find((i) => i.id === id);
@@ -681,7 +687,7 @@ function bind() {
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
     else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed); }
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it && fits(it)) { it.status = 'wait'; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
-    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); }
+    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); if (!items.length) backHome(); }
     else if (t.dataset.z) {
       document.querySelectorAll('[data-z]').forEach((s) => { s.classList.toggle('on', s === t); s.setAttribute('aria-pressed', String(s === t)); });
       const st = $('#cmpStage'); st.classList.toggle('zoom', t.dataset.z !== 'fit');
@@ -697,6 +703,7 @@ function bind() {
     items.forEach(forget);
     items.length = 0; queue.length = 0; selected = null; $('#compare').hidden = true; unsaved = false; renderList();
     clearSaved();
+    backHome();
     toast('La liste est vide. Tes fichiers d’origine n’ont pas bougé.', 'info');
   };
   if (APP) document.querySelectorAll('[data-web]').forEach((el) => (el.hidden = true)); // déjà dans l'app Windows

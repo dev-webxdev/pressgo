@@ -28,6 +28,10 @@ Route::middleware(PageCache::class)
         Route::get('/', [PageController::class, 'show'])->defaults('page', 'index')->name('accueil');
         Route::get('/index.html', [PageController::class, 'show'])->defaults('page', 'index');
         Route::get('/contact.html', [PageController::class, 'show'])->defaults('page', 'contact')->name('contact');
+        // version anglaise : mêmes pages, dans le dossier en/ (resources/pages/en/)
+        Route::get('/en', [PageController::class, 'show'])->defaults('page', 'en')->name('en.accueil');
+        Route::get('/en/index.html', [PageController::class, 'show'])->defaults('page', 'en');
+        Route::get('/en/contact.html', [PageController::class, 'show'])->defaults('page', 'en.contact')->name('en.contact');
     });
 
 // formulaire « Nous écrire » : 5 messages par tranche de 10 minutes au plus (plafond du jour dans le contrôleur)

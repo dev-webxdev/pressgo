@@ -6,7 +6,8 @@
     light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
   };
-  var LABEL = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
+  var EN = document.documentElement.lang === 'en'; // pages anglaises (dossier en/)
+  var LABEL = EN ? { auto: 'Auto', light: 'Light', dark: 'Dark' } : { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
   var NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
   // le script tourne : les apparitions au défilement peuvent cacher les blocs en attendant (voir style.css, .js .in)
   document.documentElement.classList.add('js');
@@ -22,8 +23,8 @@
     var b = document.getElementById('themeBtn');
     if (b) {
       b.innerHTML = ICONS[t] + '<span>' + LABEL[t] + '</span>';
-      b.setAttribute('aria-label', 'Thème : ' + LABEL[t] + '. Changer de thème');
-      b.title = t === 'auto' ? 'Suit le réglage de ton appareil' : 'Thème ' + LABEL[t].toLowerCase();
+      b.setAttribute('aria-label', EN ? 'Theme: ' + LABEL[t] + '. Change theme' : 'Thème : ' + LABEL[t] + '. Changer de thème');
+      b.title = t === 'auto' ? (EN ? 'Follows your device setting' : 'Suit le réglage de ton appareil') : (EN ? LABEL[t] + ' theme' : 'Thème ' + LABEL[t].toLowerCase());
     }
   }
   apply(get());

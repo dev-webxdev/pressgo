@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PressGo · Convert your photos for free</title>
+<meta name="description" content="Convert your images (HEIC, PNG, WebP, JPG…), shrink and merge your PDFs right in your browser. Free, unlimited, no account. Nothing is uploaded.">
+<meta name="theme-color" content="#ffffff">
+<link rel="alternate" hreflang="fr" href="https://pressgo.webxdev.cloud/">
+<link rel="alternate" hreflang="en" href="https://pressgo.webxdev.cloud/en/">
+<link rel="alternate" hreflang="x-default" href="https://pressgo.webxdev.cloud/">
+<link rel="manifest" href="../manifest-en.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script src="../lang.js"></script>
+<script src="../theme.js"></script>
+<script type="module" src="../app.js"></script>
+</head>
+<body>
+<header class="hd" id="hd">
+  <div class="hd-in">
+    <div class="hd-l">
+      <a class="logo" href="./" id="homeLink" aria-label="PressGo, home"><img src="../icon.svg" alt="" width="34" height="34"><span>PressGo</span></a>
+      <span class="fil app-only">/ <b id="crumb"></b></span>
+    </div>
+    <nav class="hd-nav home-only" aria-label="On this page"><a href="#comment">How it works</a><a href="#windows" data-web>Windows app</a><a href="#faq">Questions</a></nav>
+    <div class="hd-r">
+      <a class="hd-a app-only" href="#faq">Questions</a>
+      <a class="btn l sm hd-contact" href="contact.html" aria-label="Found a bug? Got an idea?"><span class="tl-long">Found a bug? Got an idea?</span><span class="tl-short">A bug?</span></a>
+      <a class="lang-btn" href="../" hreflang="fr" lang="fr" data-lang="fr" title="Version française" aria-label="Version française">FR</a>
+      <button type="button" class="theme-btn" id="themeBtn">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main class="home w" id="home">
+  <div class="halo" aria-hidden="true"></div>
+  <section class="hero">
+    <button type="button" class="ann in resume" id="resumeHome" hidden><span class="pt" aria-hidden="true"></span><span>You have <b></b> in progress</span><span class="ann-a">Resume →</span></button>
+    <a class="ann in" href="#windows" data-web><span class="pt" aria-hidden="true"></span>PressGo is also on Windows <span class="ann-a">See</span></a>
+    <h1>Your photos, ready to <em>send</em></h1>
+    <p>Convert, shrink, combine into a PDF. Nothing leaves your device.</p>
+    <button type="button" class="btn hero-cta in" id="heroCta">Choose photos <span class="fl" aria-hidden="true">→</span></button>
+  </section>
+
+  <section class="flux in" id="flux" aria-label="Pick your case">
+    <svg class="lines" viewBox="0 0 1072 380" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="fluxGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+      <g id="fluxBases"></g><g id="fluxFlows"></g>
+      <path class="sortie" d="M702 190 C 760 190, 790 190, 850 190"/>
+      <circle class="pt-in" r="3.5" fill="#7c5cff"><animateMotion id="fluxPt" dur="1.6s" repeatCount="indefinite" path="M200 162 C 300 162, 330 190, 372 190"/></circle>
+      <circle class="pt-out" r="3" fill="#ec4899"><animateMotion dur="1.4s" repeatCount="indefinite" path="M702 190 C 760 190, 790 190, 850 190"/></circle>
+    </svg>
+    <p class="consigne" id="consigne">Click your case <span class="main" aria-hidden="true">↓</span></p>
+    <div class="src" id="fluxSrc" role="group" aria-labelledby="consigne">
+      <button type="button" class="chip" data-case="iphone"><i></i>iPhone photos (HEIC)</button>
+      <button type="button" class="chip" data-case="mail"><i></i>Photo too big</button>
+      <button type="button" class="chip" data-case="pdfsmall"><i></i>PDF too big</button>
+      <button type="button" class="chip" data-case="pdf"><i></i>Merge PDFs</button>
+      <button type="button" class="chip" data-case="other"><i></i>PNG, WebP…</button>
+    </div>
+    <div class="centre" id="fluxCentre">
+      <div class="tete"><span>Your choice</span><b id="fluxChoix">iPhone → JPG</b></div>
+      <label class="dz" for="pick" id="fluxDrop">
+        <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="10" width="100%" height="100%"/></svg>
+        <span class="up" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/></svg></span>
+        <b>Drop your photos here</b><span class="desk">or click to choose them</span><span class="touch">Tap here to choose them</span>
+      </label>
+      <div class="prog-l"><i id="fluxProg"></i></div>
+      <div class="row"><span id="fluxRegle">Format: <b>JPG</b></span><button type="button" class="lnk" id="fluxChange">Change</button></div>
+      <div class="ask" id="homeAsk" hidden>
+        <div class="ask-h"><span><b id="askCount">1 photo</b><span id="askVerb"> added</span></span><button type="button" class="lnk" id="askCancel">Cancel</button></div>
+        <div class="ask-thumbs" id="askThumbs"></div>
+        <p class="ask-q">What do you want to do?</p>
+        <div class="ask-list" id="askList" role="list"></div>
+      </div>
+    </div>
+    <div class="out" id="fluxOut" aria-hidden="true">
+      <div class="sheet s1"><b id="fluxN1">photo-1.jpg</b><div class="ph"></div><div class="ln"></div><small id="fluxG">✓ ready</small></div>
+      <div class="sheet s2"><b id="fluxN2">photo-2.jpg</b><div class="ph"></div><div class="ln"></div><small>✓ ready</small></div>
+      <div class="sheet s3"><b id="fluxN3">photo-3.jpg</b><div class="ph"></div><div class="ln"></div><div class="ln short"></div><small>✓ ready</small></div>
+      <span class="badge-0">0 uploaded</span>
+    </div>
+  </section>
+
+  <div class="app" id="app">
+    <aside class="cas" aria-label="Your case">
+      <p class="t">Your case</p>
+      <div class="cas-l" id="intents" role="radiogroup" aria-label="What you want to do"></div>
+      <div class="win" id="winCard" data-web><b>PressGo on your PC</b><p>Even offline, in one click.</p><a class="btn l sm" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Download</a></div>
+    </aside>
+
+    <section class="travail" id="tool">
+      <div class="restore" id="restore" role="status" hidden>
+        <span id="restoreText" class="restore-txt"></span>
+        <span class="restore-btns"><button type="button" class="btn sm" id="restoreYes">Bring them back</button><button type="button" class="btn l sm" id="restoreNo">No, clear them</button></span>
+      </div>
+
+      <h1 id="taskTitle"></h1>
+      <p class="sous" id="taskSub"></p>
+
+      <div class="reglages" id="reglages">
+        <div class="rg" id="sizeRow"><span class="rg-l" id="sizeLbl">Each photo will be under</span><div class="seg" id="sizes" role="radiogroup" aria-labelledby="sizeLbl"></div></div>
+        <div class="rg" id="pdfMethod" hidden><span class="rg-l" id="methLbl">How to shrink it?</span><div class="seg" id="methods" role="radiogroup" aria-labelledby="methLbl"></div></div>
+        <div class="rg" id="fmtRow" hidden><span class="rg-l" id="fmtLbl">New format</span>
+          <div class="seg" id="fmts" role="radiogroup" aria-labelledby="fmtLbl"><button type="button" role="radio" data-fmt="image/jpeg">JPG</button><button type="button" role="radio" data-fmt="image/png">PNG</button><button type="button" role="radio" data-fmt="image/webp">WebP</button><button type="button" role="radio" data-fmt="image/avif" id="optAvif">AVIF</button><button type="button" role="radio" data-fmt="application/pdf">PDF</button></div></div>
+        <label class="rg bgc" id="bgWrap" hidden><span class="rg-l">Background for transparent images</span><span class="bgc-in"><input type="color" id="bg" value="#ffffff"><span>Background color</span></span></label>
+        <button type="button" class="plus" id="advBtn" aria-expanded="false" aria-controls="manual" hidden>Advanced settings</button>
+        <div class="adv" id="manual" hidden>
+          <label class="mfield" id="qualWrap"><span class="rg-l">Quality <output id="qOut" class="q-val">85%</output></span>
+            <input id="quality" type="range" min="40" max="100" value="85">
+            <span class="q-ends" aria-hidden="true"><span>Lighter</span><span>Sharper</span></span>
+          </label>
+          <label class="mfield"><span class="rg-l">Image size</span>
+            <select id="maxw"><option value="0">Same as the original</option><option value="3840">Very large (3840 px)</option><option value="2560">Large (2560 px)</option><option value="1920">Computer screen (1920 px)</option><option value="1280">Small (1280 px)</option></select>
+          </label>
+        </div>
+        <p class="hint" id="fmtHint" hidden></p>
+        <p class="hint" id="sizeHint" hidden></p>
+        <p class="hint" id="methodHint" aria-live="polite" hidden></p>
+      </div>
+
+      <label class="drop" id="drop" for="pick">
+        <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="12" width="100%" height="100%"/></svg>
+        <span class="drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+        <span class="drop-txt desk"><strong>Choose photos</strong><small><span class="dz-sub">or drop them here (a whole folder works too)</span><span class="dz-kbd"> · <kbd class="mod">Ctrl</kbd>+<kbd>V</kbd> to paste a screenshot</span></small></span>
+        <span class="drop-txt touch"><strong>Choose photos</strong><small>They never leave your device</small></span>
+      </label>
+      <input id="pick" type="file" multiple accept="image/*,.heic,.heif" class="sr">
+
+      <div class="liste-t" id="listHead" hidden><b id="listCount"></b><button type="button" class="lnk" id="clearAll" hidden>Clear all</button></div>
+      <ul class="files" id="files"></ul>
+      <div class="infos">
+        <span class="ok" id="gpsNote">The place the photo was taken is removed</span>
+        <span class="ok">Your originals stay untouched</span>
+      </div>
+
+      <section id="compare" class="cmp" hidden aria-label="Compare before and after">
+        <div class="cmp-h"><b>Compare</b><span class="cmp-n" id="cmpName"></span><span class="sp"></span>
+          <div class="seg" role="group" aria-label="View"><button type="button" data-z="fit" class="on" aria-pressed="true">Whole image</button><button type="button" data-z="1" aria-pressed="false">Actual size</button><button type="button" data-z="2" aria-pressed="false">Zoom ×2</button></div></div>
+        <div class="cmp-stage" id="cmpStage">
+          <img id="cmpBefore" alt="Before">
+          <div class="cmp-after" id="cmpAfterWrap"><img id="cmpAfter" alt="After"></div>
+          <span class="tag l" id="cmpL">Before</span><span class="tag r" id="cmpR">After</span>
+          <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Drag to compare before and after">
+          <span class="cmp-bar" id="cmpBar"></span>
+        </div>
+        <div class="cmp-f">Drag the white line. Can’t see a difference? Perfect, that’s the point.</div>
+      </section>
+    </section>
+
+    <aside class="resume" aria-label="Result and download">
+      <div class="carte res">
+        <p class="t">Result</p>
+        <div class="gain"><span id="resGain">—</span><small id="resSaved"></small></div>
+        <div class="jauge"><i id="resBar"></i></div>
+        <div class="ligne"><span>Before</span><b id="resBefore">—</b></div>
+        <div class="ligne"><span>After</span><b id="resAfter">—</b></div>
+        <div class="ligne"><span id="resReadyLbl">Photos ready</span><b id="resReady">—</b></div>
+      </div>
+      <div class="carte opts" id="dlCard">
+        <p class="t">Download</p>
+        <div id="howBlock" class="picks" role="radiogroup" aria-label="How to get your images">
+          <button type="button" class="pick" role="radio" data-how="zip" id="howZip"><span class="dot" aria-hidden="true"></span><span><b>As one ZIP file</b><small>The easiest way to store or send them. Double-click it to get your images back.</small></span></button>
+          <button type="button" class="pick" role="radio" data-how="each" id="howEach"><span class="dot" aria-hidden="true"></span><span><b>Each image separately</b><small id="eachHint">One by one, in your “Downloads” folder.</small></span></button>
+          <div class="pick" role="radio" aria-checked="true" data-how="pdf" id="howPdf" hidden><span class="dot" aria-hidden="true"></span><span><b>One single PDF file</b><small>In the order of the list.</small></span></div>
+        </div>
+
+        <details id="nameMore" class="more">
+          <summary>Rename the files <span class="muted">(optional)</span></summary>
+          <div class="more-body">
+            <div class="names" id="presets" role="radiogroup" aria-label="File names"></div>
+            <label class="album" id="albumWrap">File name<input type="text" id="album" placeholder="e.g. Holidays" maxlength="60"></label>
+            <label class="inline" id="keepDirsWrap"><input type="checkbox" id="keepDirs"> <span>Keep subfolders <span class="muted" id="dirNames"></span></span></label>
+            <label class="inline"><input type="checkbox" id="keepDate"> <span>Keep the photo’s date <span class="muted">(your gallery will sort them on the right day)</span></span></label>
+          </div>
+        </details>
+
+        <p class="muted dl-need" id="mergeNeed" hidden>Add at least a 2nd file to merge. <button type="button" class="lnk" id="justSlim">Just shrink it?</button></p>
+        <button type="button" class="btn dl-go" id="dlGo" disabled>Download all</button>
+        <p class="muted dl-where" id="dlWhere"></p>
+      </div>
+      <div class="zero"><span><span id="proofTitle">0 photos uploaded</span></span></div>
+    </aside>
+  </div>
+
+  <section class="trois in" id="comment" aria-label="How it works">
+    <div><small>01</small><h3>Add your photos</h3><p>One, ten, or a whole folder.</p></div>
+    <div><small>02</small><h3>PressGo gets them ready</h3><p>Without damaging them, on your device.</p></div>
+    <div><small>03</small><h3>Download them</h3><p>One by one, or all in a ZIP.</p></div>
+  </section>
+
+  <section class="duo in">
+    <div class="box" id="windows" data-web><div><h3>PressGo on your PC</h3><p>Install the Windows app: it opens in one click, no browser needed, even offline. Free.</p></div><a class="btn" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Windows <span class="fl" aria-hidden="true">→</span></a></div>
+    <div class="box"><div><h3>An idea, a problem?</h3><p>A missing button, a photo that won’t go through: tell us, we read everything.</p></div><a class="btn l" href="contact.html">Write to us <span class="fl" aria-hidden="true">→</span></a></div>
+  </section>
+
+  <section class="faq in" id="faq" aria-labelledby="faqTitle">
+    <div><h2 id="faqTitle">Frequently asked questions</h2><p class="sub">Everything people often ask us.</p></div>
+    <div class="faq-l">
+    <details><summary>What’s a “HEIC” photo?</summary><p>It’s the iPhone photo format. It takes little space, but many computers and websites can’t open it. Choose “iPhone photos”: they become JPGs, which open anywhere.</p></details>
+    <details><summary>Are my photos sent anywhere?</summary><p>No. Everything happens in your browser, on your device. Our servers never receive your images or your PDFs. You can even turn off the internet once the page is open.</p></details>
+    <details><summary>If I refresh the page, do I lose my photos?</summary><p>No. PressGo keeps a copy of your photos <strong>on your device</strong> (never online). If you refresh by mistake, they come back on their own. The “Clear all” button removes this copy too, and it deletes itself after 7 days.</p></details>
+    <details><summary>Where are my files after downloading?</summary><p>In your “Downloads” folder. With the Windows app, this folder opens by itself when everything is ready.</p></details>
+    <details><summary>Does PressGo count anything?</summary><p>Only anonymous numbers, to know if the tool is useful: one visit per day, and how many images were converted or PDFs shrunk (for example “12 iPhone photos” or “2 PDFs too big”). <strong>Never your photos</strong>, their names, your address or any ID. No cookies. The counter we use is <a href="https://www.goatcounter.com" rel="noopener" target="_blank">GoatCounter</a>.</p><p class="count-row"><span id="countState" class="muted"></span> <button type="button" class="ghost sm" id="countBtn"></button></p></details>
+    <details><summary>How does PressGo shrink a PDF?</summary><p>Choose “PDF too big”, then the size it must stay under (1, 2, 5 or 10 MB). With <strong>Keep the text</strong>, only the photos inside are shrunk: the text stays sharp and selectable. With <strong>Maximum compression</strong>, each page becomes an image: it’s the lightest, but the text can no longer be copied. Password-protected PDFs can’t be shrunk. Your original PDF is never changed.</p></details>
+    <details><summary>What’s a ZIP file?</summary><p>A single file that holds all your images, like an envelope. On a computer, double-click it to open it. Prefer separate files? Choose “Each image separately”.</p></details>
+    <details><summary>Does my photo lose quality?</summary><p>We keep the best quality possible for the size you picked. Use “Compare”: if you can’t see a difference, nobody will. Your original files are never changed.</p></details>
+    <details><summary>Which option for what?</summary><p><strong>Photo too big</strong>: for an email or a site that rejects your photo. <strong>PDF too big</strong>: for a PDF that a site or an email rejects. <strong>Merge into one PDF</strong>: several PDFs and photos combined into one document, in the order you choose. <strong>Change format</strong>: JPG, PNG, WebP… A PDF becomes one image per page.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="w foot-in"><span>PressGo is a <strong>webXdev</strong> tool: free, no ads and no account.</span>
+    <nav aria-label="webXdev"><a href="#">All webXdev tools</a><a href="#">Why webXdev?</a><a href="contact.html">Found a bug? Got an idea?</a></nav></div>
+</footer>
+
+<div class="drag-veil" id="dragVeil" hidden aria-hidden="true">
+  <div class="drag-card">
+    <span class="drag-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+    <strong id="dragTitle">Drop your photos here</strong>
+    <span>Your photos stay on your device</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="toast-ico" aria-hidden="true"></span><span class="toast-msg" id="toastMsg"></span><button type="button" class="toast-x" id="toastX" aria-label="Close message">×</button></div>
+</body>
+</html>

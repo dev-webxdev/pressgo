@@ -22,19 +22,20 @@ export function initReveal() {
   const hd = $('#hd');
   const onScroll = () => hd.classList.toggle('solid', scrollY > 10);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  const els = [...document.querySelectorAll('.home .in, .hero > h1, .hero > p')];
+  // le haut de l'accueil (titre, bouton, schéma) apparaît en CSS dès le chargement ; ici seulement ce qui est plus bas
+  const els = [...document.querySelectorAll('.home .in')].filter((el) => !el.closest('.hero') && el.id !== 'flux');
   els.forEach((el) => el.classList.add('in'));
   if (reduce || !('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('vu')); return; }
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('vu'); io.unobserve(e.target); } }), { threshold: 0.12 });
   let k = 0;
-  els.forEach((el) => { if (el.closest('.hero')) el.style.transitionDelay = (k++ * 0.08) + 's'; io.observe(el); });
+  els.forEach((el) => io.observe(el)); void k;
 }
 
 /**
  * Schéma animé. onPick(id) : un cas est cliqué. onDropClick(id) : la boîte du centre est cliquée (avant l'ouverture
  * de la fenêtre de choix des fichiers). Renvoie { visible(on) } pour couper l'animation quand l'accueil est caché.
  */
-export function initFlux({ onPick, onDropClick }) {
+export function initFlux({ onPick, onDropClick, onCycle }) {
   const flux = $('#flux');
   if (!flux) return { visible() {} };
   const bases = $('#fluxBases'), flows = $('#fluxFlows'), pt = $('#fluxPt'), out = $('#fluxOut'), prog = $('#fluxProg');
@@ -55,7 +56,22 @@ export function initFlux({ onPick, onDropClick }) {
     if (!MOTS.has(mot.textContent.trim())) mot = null; // titre personnalisé : on n'y touche pas
   }
 
-  let cur = -1, timer = 0, paused = false, shown = true, hold = false, motTimer = 0, outTimer = 0;
+  let cur = -1, timer = 0, paused = false, shown = true, hold = false, apercu = false, motTimer = 0, outTimer = 0;
+  let lot = [], debut = 0; // vraies photos déposées, et la première affichée sur les fiches
+  /** Fiches de droite : jusqu'à 3 vraies photos à partir de « debut » (la 1re sur la fiche de devant). */
+  function remplir() {
+    const sheets = [...out.querySelectorAll('.sheet')]; // dans la page : s1 (derrière), s2, s3 (devant)
+    const ordre = [2, 1, 0], n = Math.min(3, lot.length);
+    sheets.forEach((sh, k) => { sh.style.display = ordre.slice(0, n).includes(k) ? '' : 'none'; });
+    for (let i = 0; i < n; i++) {
+      const f = lot[(debut + i) % lot.length], sh = sheets[ordre[i]];
+      sh.classList.add('vraie');
+      sh.querySelector('b').textContent = f.name;
+      const ph = sh.querySelector('.ph');
+      ph.style.backgroundImage = f.url ? `url("${f.url}")` : ''; ph.textContent = f.url ? '' : (f.label || '');
+      const sm = sh.querySelector('small'); if (sm) sm.textContent = 'à préparer';
+    }
+  }
   function choisir(i) {
     if (i === cur) return;
     cur = i;
@@ -78,6 +94,7 @@ export function initFlux({ onPick, onDropClick }) {
         }, 350);
       }
     }
+    if (onCycle) onCycle(c.id);
     // la barre se remplit, puis les photos sortent à droite
     out.classList.remove('on');
     clearTimeout(outTimer);
@@ -85,13 +102,16 @@ export function initFlux({ onPick, onDropClick }) {
     if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => { prog.style.transition = 'width 1.1s ease'; prog.style.width = '100%'; }));
     else prog.style.width = '100%';
     outTimer = setTimeout(() => {
-      ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
-      $('#fluxG').textContent = c.g;
+      if (apercu && lot.length > 3) { debut = (debut + 3) % lot.length; remplir(); } // les 3 photos suivantes
+      if (!apercu) { // avec les vraies photos : mêmes allers-retours, mais on garde leurs noms
+        ['#fluxN1', '#fluxN2', '#fluxN3'].forEach((id, k) => { $(id).textContent = c.noms[k]; });
+        $('#fluxG').textContent = c.g;
+      }
       out.classList.add('on');
-    }, reduce ? 0 : 1100);
+    }, reduce ? 0 : 1100); // même rythme avec ou sans les vraies photos
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
-  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && !hold && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, 3600); }
   // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
   for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
     el.addEventListener('mouseenter', () => { paused = true; auto(); });
@@ -112,5 +132,25 @@ export function initFlux({ onPick, onDropClick }) {
     visible(on) { shown = on; auto(); },
     /** Photos déposées sur l'accueil : la boîte du centre propose les choix, l'animation s'arrête. */
     ask(on) { hold = on; $('#fluxCentre').classList.toggle('asking', on); auto(); },
+    /**
+     * Fiches de droite : les vraies photos déposées ([{ name, url, label }], 3 au plus, la 1re devant),
+     * ou null pour revenir à l'exemple animé.
+     */
+    preview(list) {
+      const sheets = [...out.querySelectorAll('.sheet')];
+      if (!list || !list.length) {
+        lot = []; debut = 0; apercu = false;
+        sheets.forEach((sh) => {
+          sh.style.display = ''; sh.classList.remove('vraie');
+          const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
+          const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
+        });
+        const k = Math.max(0, cur); cur = -1; choisir(k); return;
+      }
+      lot = list; debut = 0; apercu = true;
+      clearTimeout(outTimer);
+      remplir();
+      out.classList.add('on');
+    },
   };
 }

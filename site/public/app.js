@@ -19,15 +19,15 @@ const HEIC_LIB = './heic2any.min.js'; // heic2any 0.0.4 (MIT), hébergé avec le
 // side / small : la liste « Ton cas » ; crumb : le fil d'Ariane de l'en-tête ; title / sub : le haut de l'appli.
 const INTENTS = [
   { id: 'iphone', side: 'Photos iPhone', small: 'HEIC → JPG', crumb: 'Photos iPhone → JPG', title: 'Rendre tes photos iPhone lisibles partout',
-    sub: 'On les transforme en JPG, le format que tout le monde sait ouvrir. Elles s’ouvrent ensuite sur tous les ordis.', type: 'image/jpeg', q: 0.9, maxW: 0, size: 0 },
+    sub: 'En JPG, pour qu’elles s’ouvrent partout.', type: 'image/jpeg', q: 0.9, maxW: 0, size: 0 },
   { id: 'mail', side: 'Photo trop lourde', small: 'pour un mail, la CAF…', crumb: 'Alléger mes photos', title: 'Alléger tes photos', sizeRow: true,
-    sub: 'Pour un mail, ou un site qui refuse ta photo parce qu’elle est « trop lourde » (CAF, Ameli…). On les allège sans les abîmer.', type: 'image/jpeg', q: 0.82, maxW: 2560, size: 1 },
+    sub: 'Pour un mail ou un site qui refuse ta photo.', type: 'image/jpeg', q: 0.82, maxW: 2560, size: 1 },
   { id: 'pdfsmall', side: 'PDF trop lourd', small: 'dossiers en ligne', crumb: 'Alléger un PDF', title: 'Alléger tes PDF', sizeRow: true, pdfIn: true,
-    sub: 'Pour un site ou un mail qui refuse ton PDF (dossier, démarche en ligne…). On allège les photos à l’intérieur, le texte reste intact.', subMax: 'Pour un site ou un mail qui refuse ton PDF (dossier, démarche en ligne…). Chaque page devient une image très légère.', type: 'application/pdf', size: 2 },
+    sub: 'Pour un site ou un mail qui refuse ton PDF.', subMax: 'Chaque page devient une image très légère.', type: 'application/pdf', size: 2 },
   { id: 'pdf', side: 'Un seul PDF', small: 'papiers scannés', crumb: 'Un seul PDF', title: 'Réunir tes photos dans un PDF',
-    sub: 'Pour envoyer des papiers scannés en un seul fichier. Range les pages dans le bon ordre avec les flèches.', type: 'application/pdf', q: 0.85, maxW: 2000, size: 1 },
+    sub: 'Tes papiers en un seul fichier. Range les pages avec les flèches.', type: 'application/pdf', q: 0.85, maxW: 2000, size: 1 },
   { id: 'other', side: 'Changer le format', small: 'JPG, PNG, WebP…', crumb: 'Changer le format', title: 'Changer le format de tes images', sizeRow: true, manual: true,
-    sub: 'Si tu sais déjà ce qu’il te faut : choisis le format juste en dessous, puis ajoute tes images.', type: 'image/jpeg', q: 0.85, maxW: 0, size: 0 },
+    sub: 'Choisis le format, puis ajoute tes images.', type: 'image/jpeg', q: 0.85, maxW: 0, size: 0 },
 ];
 const FMT_HINT = { 'image/jpeg': 'JPG : pour les photos, s’ouvre partout.', 'image/png': 'PNG : pour les captures et logos, sans perte.', 'image/webp': 'WebP : pour les sites web, très léger.',
   'image/avif': 'AVIF : encore plus léger, plus récent.', 'application/pdf': 'PDF : un document avec toutes les images.' };
@@ -312,9 +312,9 @@ function setView(app, { replace = false, push = true } = {}) {
   const was = document.body.classList.contains('mode-app');
   document.body.classList.toggle('mode-app', app);
   flux?.visible(!app);
-  if (push && app && location.hash !== '#outil') history[replace ? 'replaceState' : 'pushState'](null, '', '#outil');
-  if (push && !app && location.hash === '#outil') history.pushState(null, '', location.pathname + location.search);
-  if (app !== was) scrollTo(0, 0);
+  void replace; void push; // plus de changement d'adresse : tout se passe sur l'accueil
+  // outil ouvert : la page reste en haut (titre + outil juste dessous), sans descendre
+  if (app && !was && scrollY > 0) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 // ---------- Accueil : on dépose d'abord, on choisit quoi faire ensuite ----------
 let pendingHome = [], thumbUrls = [];
@@ -337,12 +337,13 @@ function askHome() {
   if (n > 1 && pdfs !== n && !pdfs) $('#askVerb').textContent = ' ajoutées';
   // miniatures (6 au plus) ; HEIC et PDF : une étiquette, le navigateur ne sait pas toujours les afficher
   thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = [];
-  $('#askThumbs').innerHTML = files.slice(0, 6).map((f) => {
+  const nb = n > 6 ? 5 : 6; // 5 miniatures + « +N » au-delà de 6 : tout tient sur une ligne
+  $('#askThumbs').innerHTML = files.slice(0, nb).map((f) => {
     if (isPdf(f)) return '<span>PDF</span>';
     if (isHeic(f)) return '<span>HEIC</span>';
     const u = URL.createObjectURL(f); thumbUrls.push(u);
     return `<span style="background-image:url('${u}')"></span>`;
-  }).join('') + (n > 6 ? `<span class="plus">+${n - 6}</span>` : '');
+  }).join('') + (n > 6 ? `<span class="plus">+${n - 5}</span>` : '');
   // les choix possibles, le plus probable en premier et mis en avant
   const ids = pdfs === n ? ['pdfsmall'] : [...(heic ? ['iphone'] : []), 'mail', 'pdf', 'other', ...(heic ? [] : ['iphone'])];
   const conseil = pdfs === n ? 'pdfsmall' : heic ? 'iphone' : 'mail';
@@ -353,9 +354,15 @@ function askHome() {
   $('#askList').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => chooseHome(b.dataset.ask); });
   $('#homeAsk').hidden = false;
   flux.show(conseil); flux.ask(true);
+  // à droite, les vraies photos remplacent l'exemple (HEIC et PDF : une étiquette)
+  flux.preview(files.slice(0, 30).map((f) => {
+    if (isPdf(f) || isHeic(f)) return { name: f.name, label: isPdf(f) ? 'PDF' : 'HEIC' };
+    const u = URL.createObjectURL(f); thumbUrls.push(u);
+    return { name: f.name, url: u };
+  }));
   $('#fluxCentre').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 }
-function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = []; }
+function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); flux.preview(null); thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = []; }
 function chooseHome(id) {
   const list = pendingHome.splice(0);
   closeAsk();
@@ -363,6 +370,30 @@ function chooseHome(id) {
   if (list.length) addFiles(list);
 }
 function cancelHome() { pendingHome = []; closeAsk(); }
+// Survol d'une miniature de la liste : la photo en grand, juste à côté
+function initPeek() {
+  const peek = document.createElement('div'); peek.className = 'peek'; peek.hidden = true;
+  peek.innerHTML = '<img alt="">'; document.body.appendChild(peek);
+  const img = peek.querySelector('img');
+  $('#files').addEventListener('mouseover', (e) => {
+    const t = e.target.closest('.thumb'); if (!t) return;
+    const src = (t.tagName === 'IMG' ? t.src : t.querySelector('img')?.src) || (getComputedStyle(t).backgroundImage.match(/url\("?(.*?)"?\)/) || [])[1];
+    if (!src) return;
+    img.src = src;
+    const r = t.getBoundingClientRect();
+    peek.style.left = Math.min(innerWidth - 340, r.right + 12) + 'px';
+    peek.style.top = Math.max(70, Math.min(innerHeight - 300, r.top - 110)) + 'px';
+    peek.hidden = false;
+  });
+  $('#files').addEventListener('mouseout', (e) => { if (e.target.closest('.thumb')) peek.hidden = true; });
+  addEventListener('scroll', () => (peek.hidden = true), { passive: true });
+}
+/** Plus aucune photo : on revient à l'accueil de départ (schéma animé), en haut de la page. */
+function backHome() {
+  setView(false);
+  $('#resumeHome').hidden = true;
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 
 function openCase(id) {
   const it = INTENTS.find((i) => i.id === id);
@@ -385,12 +416,12 @@ function renderIntents() {
   // le sélecteur de l'iPhone convertit déjà ses photos, et un filtre strict griserait la galerie.
   const heicOnly = cur.id === 'iphone' && !isTouch;
   $('#pick').accept = pdfIn ? '.pdf,application/pdf' : heicOnly ? '.heic,.heif,image/heic,image/heif' : 'image/*,.heic,.heif';
-  $('#gpsNote').textContent = pdfIn ? 'Les infos cachées (auteur, logiciel utilisé…) sont effacées automatiquement' : 'Le lieu où la photo a été prise est effacé automatiquement';
-  $('#proofTitle').textContent = pdfIn ? 'Fichiers envoyés sur internet : 0' : 'Images envoyées sur internet : 0';
+  $('#gpsNote').textContent = pdfIn ? 'Les infos cachées sont effacées' : 'Le lieu de la photo est effacé';
+  $('#proofTitle').textContent = pdfIn ? '0 fichier envoyé sur internet' : '0 photo envoyée sur internet';
   const sizes = pdfIn ? PDF_SIZES : SIZES;
   $('#sizes').innerHTML = sizes.map((s) => `<button type="button" role="radio" aria-checked="${S.size === s.v}" data-size="${s.v}">${s.label}</button>`).join('');
   $('#sizeHint').textContent = pdfIn ? 'Un site refuse ton PDF parce qu’il est « trop lourd » ? Choisis la limite qu’il indique.' : 'Un site refuse ta photo parce qu’elle est « trop lourde » ? Prends 1 Mo ou 500 Ko.';
-  $('#sizeHint').hidden = !cur.sizeRow || S.manual;
+  $('#sizeHint').hidden = true; // moins de texte : les tailles parlent d'elles-mêmes
   $('#pdfMethod').hidden = !pdfIn;
   $('#methods').innerHTML = METHODS.map((m) => `<button type="button" role="radio" aria-checked="${S.pdfMethod === m.id}" data-method="${m.id}">${esc(m.label)}</button>`).join('');
   const meth = METHODS.find((m) => m.id === S.pdfMethod);
@@ -418,7 +449,7 @@ function renderDrop() {
   const what = pdfIn ? 'PDF' : heicOnly ? 'photos iPhone' : 'photos';
   $('#drop .desk strong').textContent = more ? `Ajouter d’autres ${what}` : `Choisir mes ${what}`;
   $('#drop .touch strong').textContent = more ? `Ajouter d’autres ${pdfIn ? 'PDF' : 'photos'}` : `Choisir mes ${pdfIn ? 'PDF' : 'photos'}`;
-  $('#drop .desk .dz-sub').textContent = heicOnly ? 'La fenêtre montre seulement les photos d’iPhone (HEIC). Tu peux aussi les glisser ici' : 'ou glisse-les ici, un dossier entier marche aussi';
+  $('#drop .desk .dz-sub').textContent = 'ou glisse-les ici';
 }
 // Le choix de couleur de fond n'apparaît que s'il sert à quelque chose (image transparente → JPG).
 function refreshBg() {
@@ -478,7 +509,7 @@ function itemHtml(it) {
   let etat, acts = '', poids = from, why = '';
   if (it.status === 'done') {
     const gain = Math.round((1 - it.out.blob.size / it.file.size) * 100);
-    poids = `${esc(srcLabel(it.file))} <s>${esc(fmtSize(it.file.size))}</s> → ${esc(LABEL[it.out.type] || '')} <b${gain > 0 ? '' : ' class="up"'}>${esc(fmtSize(it.out.blob.size))}</b>${gainTxt(it.file.size, it.out.blob.size)} <span class="px">· ${it.out.w}×${it.out.h} px</span>`;
+    poids = `<s>${esc(fmtSize(it.file.size))}</s> → <b${gain > 0 ? '' : ' class="up"'}>${esc(fmtSize(it.out.blob.size))}</b>${gainTxt(it.file.size, it.out.blob.size)}`;
     etat = pill(gain > 0 ? 'ok' : 'off', gain > 0 ? 'Prête' : 'Un peu plus lourde');
     acts = `<button type="button" class="ico" data-cmp="${it.id}" aria-label="Comparer ${esc(it.file.name)} avant et après" title="Comparer">${ICO.cmp}</button>${pdf ? '' : oneBtn(it)}`;
     const expected = o.maxW && it.out.srcW > o.maxW ? o.maxW : it.out.srcW;
@@ -592,9 +623,9 @@ function renderDialog() {
   $('#howZip').hidden = pdf || !many;
   $('#howEach').hidden = pdf;
   $('#howPdf').hidden = !pdf;
-  $('#eachHint').textContent = many ? `${n} fichiers séparés, dans ton dossier « Téléchargements ».` : 'Dans ton dossier « Téléchargements ».';
+  $('#eachHint').textContent = many ? `${n} fichiers séparés` : 'Dans « Téléchargements »';
   $('#howEach b').textContent = pin ? 'Chaque PDF à part' : 'Chaque image à part';
-  $('#howZip small').textContent = `Le plus simple pour ranger ou envoyer. Double-clique dessus pour retrouver tes ${pin ? 'PDF' : 'images'}.`;
+  $('#howZip small').textContent = 'Un seul fichier, pratique à envoyer'; void pin;
   document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.how === eff)));
 
   $('#nameMore').hidden = pdf || pin || !n;
@@ -618,7 +649,7 @@ function renderDialog() {
     : pin ? (many ? `Télécharger les ${n} PDF` : `Télécharger le PDF · ${fmtSize(after)}`)
     : many ? `Télécharger les ${n} images` : `Télécharger l’image · ${fmtSize(after)}`;
   const one = pin ? 'le' : 'la';
-  $('#dlWhere').hidden = !n;
+  $('#dlWhere').hidden = true; // moins de texte
   $('#dlWhere').textContent = APP ? `Tu ${many || eff === 'zip' ? 'les' : one} retrouveras dans « Téléchargements » : le dossier s’ouvrira tout seul.`
     : eff === 'zip' ? `Le fichier s’appellera « ${zipName()} », dans « Téléchargements ».`
     : `Tu ${many ? 'les' : one} retrouveras dans ton dossier « Téléchargements ».`;
@@ -675,7 +706,7 @@ function bind() {
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
     else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed); }
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it && fits(it)) { it.status = 'wait'; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
-    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); }
+    else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); if (!items.length) backHome(); }
     else if (t.dataset.z) {
       document.querySelectorAll('[data-z]').forEach((s) => { s.classList.toggle('on', s === t); s.setAttribute('aria-pressed', String(s === t)); });
       const st = $('#cmpStage'); st.classList.toggle('zoom', t.dataset.z !== 'fit');
@@ -691,6 +722,7 @@ function bind() {
     items.forEach(forget);
     items.length = 0; queue.length = 0; selected = null; $('#compare').hidden = true; unsaved = false; renderList();
     clearSaved();
+    backHome();
     toast('La liste est vide. Tes fichiers d’origine n’ont pas bougé.', 'info');
   };
   if (APP) document.querySelectorAll('[data-web]').forEach((el) => (el.hidden = true)); // déjà dans l'app Windows
@@ -705,6 +737,8 @@ function bind() {
     onPick: (id) => { if (pendingHome.length) return chooseHome(id); openCase(id); setView(true); },
     // depuis l'accueil, on ne choisit pas encore de cas : la fenêtre accepte photos et PDF, on demande quoi faire après
     onDropClick: () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; },
+    // pendant le choix, le cas animé est aussi surligné dans « Que veux-tu en faire ? »
+    onCycle: (id) => { document.querySelectorAll('#askList [data-ask]').forEach((b) => b.classList.toggle('anim', b.dataset.ask === id)); },
   });
   flux.show(S.intent);
   $('#heroCta').onclick = () => setView(true);
@@ -714,7 +748,6 @@ function bind() {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return;
     const target = document.querySelector(a.getAttribute('href')); if (!target) return;
     e.preventDefault();
-    if (document.body.classList.contains('mode-app')) setView(false);
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
   addEventListener('popstate', () => setView(location.hash === '#outil', { push: false }));
@@ -865,7 +898,10 @@ window.addEventListener('beforeunload', (e) => {
 
 // Mac : Cmd au lieu de Ctrl dans les astuces.
 if (/Mac/.test(navigator.platform) && !isTouch) document.querySelectorAll('kbd.mod').forEach((k) => (k.textContent = '⌘ Cmd'));
-renderIntents(); bind(); initReveal(); detectAvif();
+// l'accueil repart toujours du haut (le navigateur remettait l'ancienne position en actualisant)
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (location.hash !== '#outil' && !location.hash) scrollTo(0, 0);
+renderIntents(); bind(); initReveal(); detectAvif(); initPeek();
 if (location.hash === '#outil') setView(true, { push: false });
 refreshTotals(); restore();
 stats.countOpen();

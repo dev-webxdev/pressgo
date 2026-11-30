@@ -59,6 +59,8 @@ class AdminTest extends TestCase
             $this->get($url)->assertRedirect('/login');
         }
         $this->post('/admin/zero-utilisateurs')->assertRedirect('/login');
+        $this->post('/admin/zero-visiteurs')->assertRedirect('/login');
+        $this->post('/admin/zero-visiteurs', ['annuler' => 1])->assertRedirect('/login');
         $this->put('/admin/contenu', [])->assertRedirect('/login');
         $this->get('/login')->assertRedirect('/admin/connexion');
         $this->get('/admin/connexion')->assertOk()->assertSee('Espace admin')
@@ -182,5 +184,51 @@ class AdminTest extends TestCase
         $this->get('/admin')->assertSee('Comptés depuis le '.now()->format('d/m/Y'));
         $this->post('/admin/zero-utilisateurs', ['annuler' => 1])->assertRedirect();
         $this->assertDatabaseMissing('settings', ['key' => 'usage_zero']);
+    }
+
+    public function test_remise_a_zero_des_visiteurs_du_site(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/admin')->assertSee('Visiteurs uniques comptés depuis le premier signal reçu.')
+            ->assertSee('Les visiteurs du site seront comptés à partir de maintenant', false);
+        $this->get('/admin/statistiques')->assertSee(route('admin.zero.visits'), false);
+        $this->assertSame(9, app(Stats::class)->usage(30)['visits']);
+
+        // les visites d'avant la remise à zéro ne comptent plus ; le reste n'est pas touché
+        $this->post('/admin/zero-visiteurs')->assertRedirect();
+        $this->assertDatabaseHas('settings', ['key' => 'visits_zero']);
+        $this->assertDatabaseMissing('settings', ['key' => 'usage_zero']);
+        $u = app(Stats::class)->usage(30);
+        $this->assertSame(0, $u['visits']);
+        $this->assertSame(0, $u['visits_today']);
+        $this->assertSame(1027, $u['images']);
+        $this->assertSame(5, $u['today']);
+        $this->assertNotNull($u['visits_zero_at']);
+        $this->assertNull($u['zero_at']);
+        $this->get('/admin')->assertSee('Visiteurs uniques comptés depuis le '.now()->format('d/m/Y'));
+
+        // annuler : tout est recompté
+        $this->post('/admin/zero-visiteurs', ['annuler' => 1])->assertRedirect();
+        $this->assertDatabaseMissing('settings', ['key' => 'visits_zero']);
+        $this->assertSame(9, app(Stats::class)->usage(30)['visits']);
+    }
+
+    public function test_remise_a_zero_du_compteur_ne_touche_pas_les_visiteurs(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->post('/admin/zero-utilisateurs')->assertRedirect();
+        $u = app(Stats::class)->usage(30);
+        $this->assertSame(9, $u['visits']);
+        $this->assertSame(0, $u['images']);
+        $this->assertSame(0, $u['today']);
+
+        // les deux remises à zéro et leurs annulations sont indépendantes
+        $this->post('/admin/zero-visiteurs')->assertRedirect();
+        $this->assertSame(0, app(Stats::class)->usage(30)['visits']);
+        $this->post('/admin/zero-utilisateurs', ['annuler' => 1])->assertRedirect();
+        $u = app(Stats::class)->usage(30);
+        $this->assertSame(0, $u['visits']);
+        $this->assertSame(1027, $u['images']);
+        $this->assertDatabaseHas('settings', ['key' => 'visits_zero']);
     }
 }

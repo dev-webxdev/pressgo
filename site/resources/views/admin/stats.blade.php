@@ -79,6 +79,7 @@
   {{-- ───────── Site ───────── --}}
   <div class="eyebrow">Site</div>
   <h2>Visiteurs uniques {{ $period }}</h2>
+  @include('admin._zero_visits', ['zeroAt' => $usage['visits_zero_at'] ?? null])
   <div class="tiles">
     <div class="tile main"><div class="label">Aujourd'hui</div><div class="value">{{ $fmt($usage['visits_today']) }}</div><div class="hint">personnes venues sur le site</div></div>
     <div class="tile"><div class="label">Moyenne par jour</div><div class="value">{{ $fmt($usage['visits_average']) }}</div><div class="hint">{{ $period }}</div></div>

@@ -111,7 +111,8 @@ jobs:
           $sha = (Get-FileHash pressgo.exe -Algorithm SHA256).Hash.ToLower()
           # version + empreinte de l'exe, signées : impossible d'annoncer une fausse version ou un autre exe
           $latest = [ordered]@{ version = $tag.TrimStart("v"); notes = $notes; sha256 = $sha; pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
-          $latest | ConvertTo-Json -Depth 5 | Set-Content latest.json -Encoding utf8NoBOM
+          # fins de ligne Unix et octets écrits tels quels : le fichier signé est exactement celui publié
+          [IO.File]::WriteAllText("$PWD/latest.json", (($latest | ConvertTo-Json -Depth 5) -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding $false))
           & ../windows/node_modules/.bin/tauri.cmd signer sign latest.json
           [IO.File]::WriteAllText("$PWD/notes.md", $notes, (New-Object Text.UTF8Encoding $false))
 
@@ -139,10 +140,15 @@ jobs:
           Copy-Item pressgo.exe, pressgo.exe.sig, latest.json, latest.json.sig maj/
           Set-Location maj
           git init -q -b mises-a-jour
+          # Git ne doit RIEN modifier (fins de ligne) : sinon la signature de latest.json ne correspond plus
+          git config core.autocrlf false
+          Set-Content .gitattributes '* -text' -NoNewline
           git config user.name "dev-webxdev"
           git config user.email "72527796+dev-webxdev@users.noreply.github.com"
           git add -A
           git commit -q -m "Mise à jour automatique $v"
+          # contrôle : chaque fichier publié est identique octet pour octet à celui qui a été signé
+          foreach ($f in 'latest.json', 'pressgo.exe') { if ((git hash-object $f) -ne (git rev-parse "HEAD:$f")) { throw "$f modifié par Git" } }
           # jeton passé en en-tête (jamais dans l'adresse) ; une seule version gardée : la branche ne grossit jamais
           $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q --force "https://github.com/$repo.git" mises-a-jour

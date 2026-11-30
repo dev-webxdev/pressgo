@@ -5,6 +5,7 @@ import { buildPdf } from './pdf.js';
 import { readTakenDate, dateForName, withTakenDate } from './exif.js';
 import { convertBitmap } from './convert-core.js';
 import * as store from './store.js';
+import * as stats from './stats.js';
 // Photos gardées sur l'appareil (voir « Ne pas perdre ses photos » plus bas).
 const stored = new Set();
 let persistOK = false, unsaved = false, syncTimer, syncChain = Promise.resolve();
@@ -418,7 +419,7 @@ function bind() {
     else if (t.dataset.preset) { S.preset = t.dataset.preset; saveSettings(); renderDialog(); if (S.preset === 'num') $('#album').focus(); }
     else if (t.dataset.how) { how = t.dataset.how; renderDialog(); }
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
-    else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { if (APP) reveal(p); }).catch(saveFailed); }
+    else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed); }
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it) { it.status = 'wait'; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
     else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); it.gen = -1; [it.beforeUrl, it.afterUrl].forEach((u) => u && URL.revokeObjectURL(u)); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); }
     else if (t.dataset.z) {
@@ -517,6 +518,7 @@ function bind() {
       $('#dl').close();
       unsaved = false;
       toast(where());
+      stats.countImages(S.intent, done.length, eff);
       if (APP) reveal(last);
     } catch (e) { saveFailed(e); } finally { btn.disabled = false; renderDialog(); }
   };
@@ -571,6 +573,11 @@ window.addEventListener('beforeunload', (e) => {
 // Mac : Cmd au lieu de Ctrl dans les astuces.
 if (/Mac/.test(navigator.platform) && !isTouch) document.querySelectorAll('kbd.mod').forEach((k) => (k.textContent = '⌘ Cmd'));
 renderIntents(); bind(); detectAvif(); restore();
+stats.countOpen();
+// FAQ : couper / remettre le comptage anonyme
+function renderCount() { const off = stats.isOff(); $('#countState').textContent = off ? 'Le comptage est coupé sur cet appareil.' : 'Le comptage est actif.'; $('#countBtn').textContent = off ? 'Remettre le comptage' : 'Ne pas compter mes visites'; }
+$('#countBtn').onclick = () => { stats.setOff(!stats.isOff()); renderCount(); toast(stats.isOff() ? 'C’est noté : plus rien n’est compté sur cet appareil.' : 'Merci ! Le comptage anonyme est remis.', 'info'); };
+renderCount();
 // App Windows : mise à jour automatique depuis GitHub (vérifiée par signature), sans fenêtre d'installation.
 // Trouvée et mise en place en arrière-plan : active au prochain lancement, ou tout de suite avec « Redémarrer ».
 async function checkUpdate() {

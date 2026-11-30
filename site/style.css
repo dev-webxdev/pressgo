@@ -136,6 +136,7 @@ kbd{font:inherit;font-size:11px;font-weight:700;border:1px solid var(--line2);bo
 .small p{margin:0;font-size:14px;color:var(--muted)}
 .small.dark{background:linear-gradient(135deg,#2A1B4E 0%,#5B21B6 55%,#9D2A7A 100%);color:#fff;border:0}
 .small.dark p{color:#EDE4FF}
+.count-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .link-btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink,inherit)}
 .btn-light{height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#1E1B2E;text-decoration:none;font-weight:700;font-size:14px;display:inline-flex;align-items:center}
 

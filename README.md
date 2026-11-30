@@ -46,7 +46,7 @@ La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans 
 Comptage anonyme avec [GoatCounter](https://www.goatcounter.com) (sans cookie, comme MediaManager) : visites du site,
 lancements de l'app, nombre d'images converties ou de PDF allégés par choix. Jamais une photo, un PDF, un nom ou une adresse.
 Chacun peut le couper dans la FAQ (« Est-ce que PressGo compte quelque chose ? »).
-Tableau de bord : l'espace admin du site, **`/admin/statistiques`** (la clé GoatCounter reste sur le serveur),
+Chiffres : l'espace admin du site, **`/admin`** (Vue d'ensemble) (la clé GoatCounter reste sur le serveur),
 ou directement [pressgo.goatcounter.com](https://pressgo.goatcounter.com).
 
 ## Licence

@@ -1,11 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController;
-use App\Http\Controllers\Admin\BugsController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\MessagesController;
-use App\Http\Controllers\Admin\StatsController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\PageController;
 use App\Http\Middleware\PageCache;
@@ -47,24 +46,28 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/connexion', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
     });
     Route::middleware('auth')->group(function () {
+        // 3 pages : Vue d'ensemble, Boîte de réception, Contenu du site
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('/actualiser', [DashboardController::class, 'refresh'])->name('refresh');
         Route::post('/zero', [DashboardController::class, 'zero'])->name('zero');
         Route::post('/zero-utilisateurs', [DashboardController::class, 'zeroUsage'])->name('zero.usage');
         Route::post('/zero-visiteurs', [DashboardController::class, 'zeroVisits'])->name('zero.visits');
 
-        Route::get('/statistiques', [StatsController::class, 'index'])->name('stats');
+        Route::get('/boite', [InboxController::class, 'index'])->name('inbox');
+        Route::post('/boite/actualiser', [InboxController::class, 'refresh'])->name('inbox.refresh');
 
-        Route::get('/messages', [MessagesController::class, 'index'])->name('messages');
+        // détail d'un message (ouvert depuis la boîte de réception)
         Route::get('/messages/{message}', [MessagesController::class, 'show'])->name('messages.show');
         Route::patch('/messages/{message}', [MessagesController::class, 'update'])->name('messages.update');
         Route::delete('/messages/{message}', [MessagesController::class, 'destroy'])->name('messages.destroy');
 
-        Route::get('/bugs', [BugsController::class, 'index'])->name('bugs');
-        Route::post('/bugs/actualiser', [BugsController::class, 'refresh'])->name('bugs.refresh');
-
         Route::get('/contenu', [ContentController::class, 'edit'])->name('content');
         Route::put('/contenu', [ContentController::class, 'update'])->name('content.update');
+
+        // anciennes adresses : Statistiques est dans la Vue d'ensemble, Messages et Bugs dans la Boîte de réception
+        Route::get('/statistiques', [DashboardController::class, 'oldStats'])->name('stats');
+        Route::get('/messages', [InboxController::class, 'oldMessages'])->name('messages');
+        Route::get('/bugs', [InboxController::class, 'oldBugs'])->name('bugs');
 
         Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
     });

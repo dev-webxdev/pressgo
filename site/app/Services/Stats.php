@@ -52,6 +52,7 @@ class Stats
     {
         foreach (self::PERIODS as $d) {
             Cache::forget("stats.gc.$d");
+            Cache::forget("stats.gc.$d.avant");
         }
         Cache::forget('stats.gh');
     }
@@ -148,18 +149,49 @@ class Stats
         return $r;
     }
 
-    private function fetchUsage(int $days): array
+    /**
+     * Mêmes chiffres sur la période d'avant (les `$days` jours qui précèdent), pour l'évolution en %.
+     * Une valeur est null quand on ne peut pas comparer honnêtement : remise à zéro tombée dans cette période,
+     * ou GoatCounter injoignable. Renvoie null si rien n'est comparable.
+     */
+    public function previousUsage(int $days): ?array
+    {
+        $start = Carbon::today()->subDays(2 * $days - 1);
+        $visitsOk = ! ($z = $this->visitsZero()) || $z->lte($start);
+        $usageOk = ! ($z = $this->usageZero()) || $z->lte($start);
+        if (! $visitsOk && ! $usageOk) {
+            return null;
+        }
+        $r = Cache::get("stats.gc.$days.avant");
+        if (! $r) {
+            $r = $this->fetchUsage($days, true);
+            Cache::put("stats.gc.$days.avant", $r, isset($r['error']) ? self::ERROR_TTL : self::TTL);
+        }
+        if (isset($r['error'])) {
+            return null;
+        }
+
+        return [
+            'visits' => $visitsOk ? $r['visits'] : null,
+            'launches' => $usageOk ? $r['launches'] : null,
+            'images' => $usageOk ? $r['images'] : null,
+        ];
+    }
+
+    /** $before : la période qui précède (sans remise à zéro ni pays, voir previousUsage). */
+    private function fetchUsage(int $days, bool $before = false): array
     {
         $code = config('services.goatcounter.code');
         $token = config('services.goatcounter.token');
         if (! $token) {
             return ['error' => 'Clé GoatCounter manquante : ajoute GOATCOUNTER_TOKEN dans le fichier .env (ou les variables de Coolify).'];
         }
-        $end = Carbon::today();
+        $end = $before ? Carbon::today()->subDays($days) : Carbon::today();
         $start = $end->copy()->subDays($days - 1);
         // deux remises à zéro indépendantes : les visites du site d'un côté, tout le reste de l'autre
-        $zero = $this->usageZero();
-        $visitsZero = $this->visitsZero();
+        // (pour la période d'avant, previousUsage écarte déjà les chiffres touchés par une remise à zéro)
+        $zero = $before ? null : $this->usageZero();
+        $visitsZero = $before ? null : $this->visitsZero();
         $from = fn (?Carbon $z) => $z && $z->copy()->startOfDay()->gt($start) ? $z->copy()->startOfDay() : $start;
         $locStart = $from($zero);
         $fetchStart = $from($visitsZero)->lt($locStart) ? $from($visitsZero) : $locStart;
@@ -192,7 +224,7 @@ class Stats
                     break;
                 }
             }
-            $locs = $http->get('/stats/locations', $locRange + ['limit' => 30]);
+            $locs = $before ? null : $http->get('/stats/locations', $locRange + ['limit' => 30]);
         } catch (\Throwable $e) {
             return ['error' => 'GoatCounter ne répond pas : '.$e->getMessage()];
         }

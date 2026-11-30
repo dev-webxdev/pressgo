@@ -7,24 +7,9 @@ use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Messages reçus par la page « Nous écrire » (site et app Windows). */
+/** Un message reçu par la page « Nous écrire » (site et app Windows). La liste est dans la Boîte de réception. */
 class MessagesController extends Controller
 {
-    public function index(Request $request)
-    {
-        $status = array_key_exists((string) $request->query('statut'), Message::STATUSES) ? $request->query('statut') : null;
-        $type = array_key_exists((string) $request->query('type'), Message::TYPES) ? $request->query('type') : null;
-
-        $messages = Message::query()
-            ->when($status, fn ($q) => $q->where('status', $status))
-            ->when($type, fn ($q) => $q->where('type', $type))
-            ->latest()->paginate(25)->withQueryString();
-
-        $counts = Message::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-
-        return view('admin.messages.index', compact('messages', 'status', 'type', 'counts'));
-    }
-
     public function show(Message $message)
     {
         return view('admin.messages.show', ['message' => $message]);
@@ -45,6 +30,6 @@ class MessagesController extends Controller
     {
         $message->delete();
 
-        return redirect()->route('admin.messages')->with('ok', 'Message supprimé');
+        return redirect()->route('admin.inbox')->with('ok', 'Message supprimé');
     }
 }

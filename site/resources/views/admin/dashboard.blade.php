@@ -37,8 +37,8 @@
   @include('admin._zero_usage', ['zeroAt' => $usage['zero_at'] ?? null])
   <div class="tiles">
     <div class="tile main"><div class="label">Images converties</div><div class="value">{{ $fmt($usage['images']) }}</div><div class="hint">{{ $fmt($usage['images_site']) }} sur le site · {{ $fmt($usage['images_app']) }} dans l'app, sur {{ $period }}</div></div>
-    <div class="tile"><div class="label">Visites du site</div><div class="value">{{ $fmt($usage['visits']) }}</div><div class="hint">{{ $fmt($usage['visits_today']) }} aujourd'hui · {{ $fmt($usage['visits_average']) }} par jour en moyenne</div></div>
-    <div class="tile"><div class="label">Lancements de l'app</div><div class="value">{{ $fmt($usage['launches']) }}</div><div class="hint">dont {{ $fmt($usage['installs']) }} première{{ $usage['installs'] > 1 ? 's' : '' }} ouverture{{ $usage['installs'] > 1 ? 's' : '' }} sur {{ $period }}</div></div>
+    <div class="tile"><div class="label">Visiteurs uniques</div><div class="value">{{ $fmt($usage['visits']) }}</div><div class="hint">{{ $fmt($usage['visits_today']) }} aujourd'hui · {{ $fmt($usage['visits_average']) }} par jour en moyenne</div></div>
+    <div class="tile"><div class="label">Utilisateurs de l'appli (par jour)</div><div class="value">{{ $fmt($usage['launches']) }}</div><div class="hint">dont {{ $fmt($usage['installs']) }} première{{ $usage['installs'] > 1 ? 's' : '' }} ouverture{{ $usage['installs'] > 1 ? 's' : '' }} sur {{ $period }}</div></div>
   </div>
   @php $top = max(max($usage['images_days'] ?: [0]), 1); $keys = array_keys($usage['images_days']); @endphp
   <div class="card">
@@ -50,7 +50,7 @@
     </div>
     <div class="axis"><span>{{ $day($keys[0]) }}</span><span>aujourd'hui</span></div>
   </div>
-  <div class="note">Chiffres anonymes : une visite par personne et par jour, et le nombre d'images téléchargées. Ceux qui ont coupé le comptage (FAQ du site) ou activé « Ne pas me suivre » ne sont pas comptés. <a class="more" href="{{ route('admin.stats', ['jours' => $days]) }}">Toutes les statistiques →</a></div>
+  <div class="note">Chiffres anonymes : visiteurs uniques et nombre d'images téléchargées. Une personne est comptée une fois par jour, sans cookie. Sur 7 ou 30 jours, c'est l'addition des visiteurs de chaque jour. Ceux qui ont coupé le comptage (FAQ du site) ou activé « Ne pas me suivre » ne sont pas comptés. <a class="more" href="{{ route('admin.stats', ['jours' => $days]) }}">Toutes les statistiques →</a></div>
 @endif
 
 {{-- ───────── Téléchargements (GitHub) ───────── --}}

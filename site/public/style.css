@@ -168,6 +168,10 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .out.on .s1{opacity:1;transform:rotate(-8deg)}
 .out.on .s2{opacity:1;transform:rotate(-3deg);transition-delay:.12s}
 .out.on .s3{opacity:1;transform:rotate(3deg);transition-delay:.24s}
+/* départ : le même mouvement que l'arrivée, à l'envers (celle de devant part la première) */
+.out:not(.on) .s3{transition-delay:0s}
+.out:not(.on) .s2{transition-delay:.12s}
+.out:not(.on) .s1{transition-delay:.24s}
 .badge-0{position:absolute;right:0;bottom:-4px;background:var(--btn);color:var(--btn-t);font-size:12px;border-radius:999px;padding:5px 12px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .badge-0::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e;animation:ping 2s infinite}
 

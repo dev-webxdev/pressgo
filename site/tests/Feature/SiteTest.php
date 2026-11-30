@@ -45,10 +45,12 @@ class SiteTest extends TestCase
     {
         // même entrée de menu sur les trois sites webXdev (MediaManager, Remux, PressGo)
         $this->get('/')->assertOk()
+            ->assertSee('<a class="top-link" href="contact.html" aria-label="Un bug ? Une idée ?">', false)
             ->assertSee('<a href="contact.html">Un bug ? Une idée ?</a></nav>', false)
             ->assertSee('Une idée, un souci ?')
             ->assertDontSee('>Contact</a>', false);
         $this->get('/contact.html')->assertOk()
+            ->assertSee('<a class="top-link" href="contact.html" aria-current="page" aria-label="Un bug ? Une idée ?">', false)
             ->assertSee('<a href="contact.html" aria-current="page">Un bug ? Une idée ?</a></nav>', false)
             ->assertDontSee('>Contact</a>', false);
     }

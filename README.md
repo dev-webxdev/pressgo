@@ -40,6 +40,13 @@ La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans 
 | [`windows/`](windows) | L'app Windows (Tauri) qui embarque le site, et son installateur moderne. `.\fabriquer.ps1` fabrique tout. |
 | [`presentation/`](presentation) | La vidéo de présentation : page animée, rendu image par image, musique originale. |
 
+## Statistiques
+Comptage anonyme avec [GoatCounter](https://www.goatcounter.com) (sans cookie, comme MediaManager) : visites du site,
+lancements de l'app, nombre d'images converties par choix. Jamais une photo, un nom ou une adresse.
+Chacun peut le couper dans la FAQ (« Est-ce que PressGo compte quelque chose ? »).
+Tableau de bord : la page **`/statistiques.html`** du site (clé d'accès GoatCounter « Read statistics »),
+ou directement [pressgo.goatcounter.com](https://pressgo.goatcounter.com).
+
 ## Licence
 Le code est public pour que chacun puisse vérifier ce que fait l'application. Voir [LICENSE](LICENSE).
 Le décodeur des photos iPhone, [heic2any](https://github.com/alexcorvi/heic2any), est sous licence MIT.

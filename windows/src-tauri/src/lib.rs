@@ -3,6 +3,8 @@
 //   - l'enregistrement direct dans « Téléchargements » (sans fenêtre de téléchargement) ;
 //   - l'ouverture du dossier à la fin ;
 //   - les liens externes (webXdev, e-mail) ouverts dans le navigateur / la messagerie habituels.
+mod update;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -85,6 +87,25 @@ fn reveal(app: AppHandle, path: String) -> Result<(), String> {
     app.opener().reveal_item_in_dir(p).map_err(|e| e.to_string())
 }
 
+/// Nouvelle version sur GitHub ? (null sinon, ou hors ligne)
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<update::UpdateMeta>, String> {
+    update::check(&app.package_info().version.to_string()).await
+}
+
+/// Télécharge, vérifie et met en place la nouvelle version (active au prochain lancement).
+#[tauri::command]
+async fn install_update(version: String) -> Result<(), String> {
+    update::install(&version).await
+}
+
+/// « Redémarrer » : ferme PressGo et le rouvre aussitôt, en nouvelle version.
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    update::relaunch_later();
+    app.exit(0);
+}
+
 /// Les pages de l'app elle-même (tout le reste s'ouvre dans le navigateur de l'utilisateur).
 fn is_local(url: &Url) -> bool {
     match url.scheme() {
@@ -104,8 +125,9 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_file, reveal])
+        .invoke_handler(tauri::generate_handler![save_file, reveal, check_update, install_update, restart_app])
         .setup(|app| {
+            update::cleanup();
             let nav = app.handle().clone();
             let popup = app.handle().clone();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))

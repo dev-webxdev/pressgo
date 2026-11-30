@@ -1,0 +1,110 @@
+# Compile, signe et publie une version de l'app Windows quand publier.ps1 envoie un commit avec son étiquette vX.Y.Z.
+# Résultat :
+#   - page « Releases » : PressGo_Setup.exe (l'installateur moderne, un seul fichier à prendre)
+#   - branche « mises-a-jour » : latest.json + pressgo.exe signé, lus par les applis installées pour se mettre à jour
+name: Publier une version
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version à publier ?
+        id: v
+        shell: pwsh
+        run: |
+          $tag = git tag --points-at HEAD | Where-Object { $_ -like "v*" } | Select-Object -First 1
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          if (-not $tag) { "Pas d'étiquette de version sur ce commit : rien à publier"; exit 0 }
+          $conf = (Get-Content windows/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($tag.TrimStart("v") -ne $conf) { throw "Étiquette $tag différente de la version de tauri.conf.json ($conf)" }
+          "Version : $tag"
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.tag != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.v.outputs.tag != ''
+      - uses: Swatinem/rust-cache@v2
+        if: steps.v.outputs.tag != ''
+        with:
+          workspaces: |
+            windows/src-tauri -> target
+            windows/installer/src-tauri -> ../../src-tauri/target
+
+      - name: Tests (la version n'est pas publiée si un test échoue)
+        if: steps.v.outputs.tag != ''
+        run: cargo test --release --lib --manifest-path windows/src-tauri/Cargo.toml
+
+      - name: Compiler l'appli et la signer
+        if: steps.v.outputs.tag != ''
+        working-directory: windows
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          npm ci
+          npx tauri build
+          npx tauri signer sign src-tauri/target/release/pressgo.exe
+
+      - name: Compiler l'installateur moderne
+        if: steps.v.outputs.tag != ''
+        shell: pwsh
+        run: |
+          $v = "${{ steps.v.outputs.tag }}".TrimStart("v")
+          $env:PG_SETUP = (Resolve-Path "windows/src-tauri/target/release/bundle/nsis/PressGo_${v}_x64-setup.exe").Path
+          $env:PG_VERSION = $v
+          $env:CARGO_TARGET_DIR = (Resolve-Path "windows/src-tauri/target").Path
+          cargo build --release --manifest-path windows/installer/src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Compilation de l'installateur échouée" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item windows/src-tauri/target/release/pressgo-installer.exe out/PressGo_Setup.exe
+          Copy-Item windows/src-tauri/target/release/pressgo.exe, windows/src-tauri/target/release/pressgo.exe.sig out/
+
+      - name: Publier sur GitHub
+        if: steps.v.outputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.v.outputs.tag }}"
+          $v = $tag.TrimStart("v")
+          $repo = "${{ github.repository }}"
+          $notes = ((git for-each-ref "refs/tags/$tag" --format="%(contents)") -join "`n").Trim()
+          if (-not $notes) { $notes = "Améliorations et corrections" }
+          Set-Location out
+          # 1. page des versions : l'installateur seul
+          $head = "### ⬇️ Télécharger : [PressGo_Setup.exe](https://github.com/$repo/releases/download/$tag/PressGo_Setup.exe)"
+          [IO.File]::WriteAllText("$PWD/notes.md", "$head`n`n$notes", (New-Object Text.UTF8Encoding $false))
+          gh release create $tag PressGo_Setup.exe --repo $repo --title "PressGo $v" --notes-file notes.md --latest
+          if ($LASTEXITCODE -ne 0) { throw "Création de la version échouée" }
+          # 2. branche « mises-a-jour » : ce que les applis installées lisent pour se mettre à jour
+          $latest = [ordered]@{ version = $v; notes = $notes; pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
+          New-Item -ItemType Directory maj | Out-Null
+          Copy-Item pressgo.exe, pressgo.exe.sig maj/
+          $latest | ConvertTo-Json -Depth 5 | Set-Content maj/latest.json -Encoding utf8NoBOM
+          Set-Location maj
+          git init -q -b mises-a-jour
+          git config user.name "dev-webxdev"
+          git config user.email "72527796+dev-webxdev@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mise à jour automatique $v"
+          # une seule version gardée (poussée en force) : la branche ne grossit jamais
+          git push -q --force "https://x-access-token:$env:GH_TOKEN@github.com/$repo.git" mises-a-jour
+          if ($LASTEXITCODE -ne 0) { throw "Envoi des fichiers de mise à jour échoué" }

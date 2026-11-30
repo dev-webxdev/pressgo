@@ -78,7 +78,7 @@ class SiteTest extends TestCase
             ->assertSee('id="compare"', false)->assertSee('data-z="fit"', false)
             ->assertSee('id="howZip"', false)->assertSee('id="howEach"', false)->assertSee('id="howPdf"', false)
             ->assertSee('id="dlGo"', false)
-            ->assertSee('Images envoyées sur internet : 0')
+            ->assertSee('0 photo envoyée sur internet')
             ->assertSee('<script src="theme.js"></script>', false);
     }
 

@@ -38,7 +38,7 @@ La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans 
 ## Dans ce dépôt
 | Dossier | Contenu |
 |---|---|
-| [`site/`](site) | Le site PressGo (HTML/JS, sans framework) et son déploiement Coolify (Dockerfile + nginx). |
+| [`site/`](site) | Le site PressGo : le convertisseur (HTML/JS, sans framework, tout dans le navigateur) servi par une petite appli Laravel avec un espace admin, et son déploiement Coolify (Dockerfile). |
 | [`windows/`](windows) | L'app Windows (Tauri) qui embarque le site, et son installateur moderne. `.\fabriquer.ps1` fabrique tout. |
 | [`presentation/`](presentation) | La vidéo de présentation : page animée, rendu image par image, musique originale. |
 
@@ -46,14 +46,14 @@ La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans 
 Comptage anonyme avec [GoatCounter](https://www.goatcounter.com) (sans cookie, comme MediaManager) : visites du site,
 lancements de l'app, nombre d'images converties ou de PDF allégés par choix. Jamais une photo, un PDF, un nom ou une adresse.
 Chacun peut le couper dans la FAQ (« Est-ce que PressGo compte quelque chose ? »).
-Tableau de bord : la page **`/statistiques.html`** du site (clé d'accès GoatCounter « Read statistics »),
+Tableau de bord : l'espace admin du site, **`/admin/statistiques`** (la clé GoatCounter reste sur le serveur),
 ou directement [pressgo.goatcounter.com](https://pressgo.goatcounter.com).
 
 ## Licence
 Le code est public pour que chacun puisse vérifier ce que fait l'application. Voir [LICENSE](LICENSE).
 Le décodeur des photos iPhone, [heic2any](https://github.com/alexcorvi/heic2any), est sous licence MIT.
 Pour les PDF : [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT) et [pdf.js](https://github.com/mozilla/pdf.js) de Mozilla (Apache-2.0),
-hébergés avec le site dans `site/vendor/` (licences à côté).
+hébergés avec le site dans `site/public/vendor/` (licences à côté).
 
 ---
 <p align="center">Un outil <a href="https://webxdev.cloud">webXdev</a></p>

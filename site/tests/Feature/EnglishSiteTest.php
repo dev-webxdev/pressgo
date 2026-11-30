@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\SiteContent;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /** Version anglaise du site : /en/ et /en/contact.html (resources/pages/en/). */
@@ -12,9 +15,15 @@ class EnglishSiteTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** GET en gardant la barre finale (« /en/ ») : $this->get() l'enlève avant d'envoyer la requête. */
+    private function page(string $uri): TestResponse
+    {
+        return TestResponse::fromBaseResponse($this->app->make(Kernel::class)->handle(Request::create('http://localhost'.$uri)));
+    }
+
     public function test_l_accueil_anglais(): void
     {
-        $r = $this->get('/en/')->assertOk()
+        $r = $this->page('/en/')->assertOk()
             ->assertSee('<html lang="en">', false)
             ->assertSee('<title>PressGo · Convert your photos for free</title>', false)
             ->assertSee('<meta name="description" content="Convert your images', false)
@@ -37,8 +46,8 @@ class EnglishSiteTest extends TestCase
     public function test_en_sans_barre_finale_est_redirige(): void
     {
         // les liens de la page anglaise sont relatifs au dossier en/ : « /en » doit devenir « /en/ »
-        $this->get('/en')->assertStatus(301)->assertRedirect('/en/');
-        $this->get('/en?x=1')->assertRedirect('/en/?x=1');
+        $this->get('/en')->assertStatus(301)->assertHeader('Location', '/en/');
+        $this->get('/en?x=1')->assertStatus(301)->assertHeader('Location', '/en/?x=1');
     }
 
     public function test_nous_ecrire_en_anglais(): void
@@ -54,7 +63,7 @@ class EnglishSiteTest extends TestCase
     public function test_les_deux_langues_se_signalent_l_une_l_autre(): void
     {
         foreach (['/', '/en/'] as $page) {
-            $this->get($page)
+            $this->page($page)
                 ->assertSee('<link rel="alternate" hreflang="fr" href="https://pressgo.webxdev.cloud/">', false)
                 ->assertSee('<link rel="alternate" hreflang="en" href="https://pressgo.webxdev.cloud/en/">', false)
                 ->assertSee('<link rel="alternate" hreflang="x-default" href="https://pressgo.webxdev.cloud/">', false);
@@ -73,7 +82,7 @@ class EnglishSiteTest extends TestCase
         SiteContent::flush();
 
         $this->get('/')->assertSee('Titre admin')->assertSee('Question admin ?');
-        $this->get('/en/')->assertOk()
+        $this->page('/en/')->assertOk()
             ->assertDontSee('Titre admin')->assertDontSee('Question admin ?')
             ->assertSee('Your photos, ready to <em>send</em>', false)
             // le bandeau d'annonce s'affiche sur les deux versions

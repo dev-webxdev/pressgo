@@ -105,7 +105,7 @@ jobs:
           r=$(get /.env); echo "$r" | grep -q "http/1.1 \(403\|404\)" || { echo "::error::.env ne doit pas être servi"; fail=1; }
           curl -s http://localhost:8080/ | grep -q 'Tes photos, prêtes à' || { echo "::error::accueil sans son titre"; fail=1; }
           curl -s http://localhost:8080/en/ | grep -q 'Your photos, ready to' || { echo "::error::accueil anglais sans son titre"; fail=1; }
-          r=$(get /en); has "/en" "$r" "http/1.1 301"; has "/en" "$r" "location: http://localhost:8080/en/"
+          r=$(get /en); has "/en" "$r" "http/1.1 301"; has "/en" "$r" "location: /en/"
           r=$(get /lang.js); has /lang.js "$r" "http/1.1 200"
 
           # base de données (comme la commande de Coolify après la mise en ligne), puis l'espace admin

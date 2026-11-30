@@ -15,7 +15,8 @@ class PageController extends Controller
         if ($page === 'en' && ! str_ends_with($request->getPathInfo(), '/') && ! str_ends_with($request->getPathInfo(), '.html')) {
             $query = $request->getQueryString();
 
-            return redirect('/en/'.($query ? '?'.$query : ''), 301);
+            // away() : adresse gardée telle quelle (redirect('/en/') enlève la barre finale et tournerait en rond)
+            return redirect()->away('/en/'.($query ? '?'.$query : ''), 301);
         }
 
         return response(SitePage::render($page), 200, ['Content-Type' => 'text/html; charset=UTF-8']);

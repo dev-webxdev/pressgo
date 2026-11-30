@@ -15,7 +15,7 @@ export const local = {
 };
 
 /** Libellés partagés avec la page Statistiques. */
-export const INTENT_LABELS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdf: 'Un seul PDF', other: 'Changer le format' };
+export const INTENT_LABELS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdfsmall: 'PDF trop lourd', pdf: 'Un seul PDF', other: 'Changer le format' };
 
 const TOAST_ICO = {
   ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',

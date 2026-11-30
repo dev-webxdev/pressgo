@@ -8,7 +8,7 @@ export function makeCanvas(w, h) {
   return c;
 }
 
-function toBlob(canvas, type, quality) {
+export function toBlob(canvas, type, quality) {
   if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('encodage impossible'))), type, quality));
 }

@@ -42,12 +42,21 @@ class DashboardController extends Controller
         return back()->with('ok', $undo ? 'Remise à zéro annulée : tout est recompté depuis la première version' : 'Remis à zéro : les téléchargements comptent à partir de maintenant');
     }
 
-    /** « Remettre à zéro » du compteur (images, visites, app) : seuls les signaux reçus à partir de maintenant comptent (GoatCounter n'est pas modifié). */
+    /** « Remettre à zéro » du compteur (images, app, pays ; pas les visites du site) : seuls les signaux reçus à partir de maintenant comptent (GoatCounter n'est pas modifié). */
     public function zeroUsage(Request $request, Stats $stats)
     {
         $undo = $request->boolean('annuler');
         $undo ? $stats->clearUsageZero() : $stats->setUsageZero();
 
         return back()->with('ok', $undo ? 'Remise à zéro annulée : tout est recompté depuis le début' : 'Remis à zéro : tout repart de 0 à partir de maintenant');
+    }
+
+    /** « Remettre à zéro » des visiteurs du site, à part du reste (GoatCounter n'est pas modifié). */
+    public function zeroVisits(Request $request, Stats $stats)
+    {
+        $undo = $request->boolean('annuler');
+        $undo ? $stats->clearVisitsZero() : $stats->setVisitsZero();
+
+        return back()->with('ok', $undo ? 'Remise à zéro annulée : les visiteurs sont recomptés depuis le début' : 'Remis à zéro : les visiteurs du site repartent de 0 à partir de maintenant');
     }
 }

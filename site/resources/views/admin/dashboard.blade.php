@@ -35,6 +35,7 @@
   <div class="errbox">{{ $usage['error'] }}</div>
 @else
   @include('admin._zero_usage', ['zeroAt' => $usage['zero_at'] ?? null])
+  @include('admin._zero_visits', ['zeroAt' => $usage['visits_zero_at'] ?? null, 'label' => 'Visiteurs uniques comptés'])
   <div class="tiles">
     <div class="tile main"><div class="label">Images converties</div><div class="value">{{ $fmt($usage['images']) }}</div><div class="hint">{{ $fmt($usage['images_site']) }} sur le site · {{ $fmt($usage['images_app']) }} dans l'app, sur {{ $period }}</div></div>
     <div class="tile"><div class="label">Visiteurs uniques</div><div class="value">{{ $fmt($usage['visits']) }}</div><div class="hint">{{ $fmt($usage['visits_today']) }} aujourd'hui · {{ $fmt($usage['visits_average']) }} par jour en moyenne</div></div>

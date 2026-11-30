@@ -77,11 +77,43 @@ class Stats
 
     // ───── « Remettre à zéro » du compteur : GoatCounter ne peut pas être vidé, on mémorise un point de départ ─────
 
-    /** Moment à partir duquel les signaux comptent (null : depuis le début). */
+    /** Moment à partir duquel les signaux comptent, hors visites du site (null : depuis le début). */
     public function usageZero(): ?Carbon
     {
+        return $this->zeroAt('usage_zero');
+    }
+
+    /** Par défaut le compte repart de maintenant : l'heure en cours est exclue, GoatCounter ne compte qu'heure par heure. */
+    public function setUsageZero(?Carbon $at = null): void
+    {
+        $this->setZeroAt('usage_zero', $at);
+    }
+
+    public function clearUsageZero(): void
+    {
+        $this->clearZeroAt('usage_zero');
+    }
+
+    /** Moment à partir duquel les visites du site comptent (null : depuis le début). Indépendant du reste. */
+    public function visitsZero(): ?Carbon
+    {
+        return $this->zeroAt('visits_zero');
+    }
+
+    public function setVisitsZero(?Carbon $at = null): void
+    {
+        $this->setZeroAt('visits_zero', $at);
+    }
+
+    public function clearVisitsZero(): void
+    {
+        $this->clearZeroAt('visits_zero');
+    }
+
+    private function zeroAt(string $key): ?Carbon
+    {
         try {
-            $v = Setting::where('key', 'usage_zero')->value('value');
+            $v = Setting::where('key', $key)->value('value');
         } catch (\Throwable) {
             return null;
         }
@@ -90,17 +122,16 @@ class Stats
         return $v ? Carbon::parse($v)->setTimezone(config('app.timezone')) : null;
     }
 
-    /** Par défaut le compte repart de maintenant : l'heure en cours est exclue, GoatCounter ne compte qu'heure par heure. */
-    public function setUsageZero(?Carbon $at = null): void
+    private function setZeroAt(string $key, ?Carbon $at): void
     {
         $at = ($at ?? Carbon::now())->copy()->setTimezone(config('app.timezone'));
-        Setting::updateOrCreate(['key' => 'usage_zero'], ['value' => json_encode($at->toIso8601String())]);
+        Setting::updateOrCreate(['key' => $key], ['value' => json_encode($at->toIso8601String())]);
         $this->forget();
     }
 
-    public function clearUsageZero(): void
+    private function clearZeroAt(string $key): void
     {
-        Setting::where('key', 'usage_zero')->delete();
+        Setting::where('key', $key)->delete();
         $this->forget();
     }
 
@@ -126,15 +157,17 @@ class Stats
         }
         $end = Carbon::today();
         $start = $end->copy()->subDays($days - 1);
+        // deux remises à zéro indépendantes : les visites du site d'un côté, tout le reste de l'autre
         $zero = $this->usageZero();
-        // avant la remise à zéro rien ne compte ; le jour même, seulement les heures pleines qui suivent
-        $zeroDay = $zero?->toDateString();
-        $zeroHour = $zero ? ($zero->minute || $zero->second ? $zero->hour + 1 : $zero->hour) : 0;
-        $fetchStart = $zero && $zero->copy()->startOfDay()->gt($start) ? $zero->copy()->startOfDay() : $start;
+        $visitsZero = $this->visitsZero();
+        $from = fn (?Carbon $z) => $z && $z->copy()->startOfDay()->gt($start) ? $z->copy()->startOfDay() : $start;
+        $locStart = $from($zero);
+        $fetchStart = $from($visitsZero)->lt($locStart) ? $from($visitsZero) : $locStart;
 
         $http = Http::withToken($token)->acceptJson()->connectTimeout(3)->timeout(6)->baseUrl("https://$code.goatcounter.com/api/v0");
         // pour GoatCounter, « end » est exclu : on demande jusqu'à demain pour avoir aujourd'hui
         $range = ['start' => $fetchStart->toDateString(), 'end' => $end->copy()->addDay()->toDateString()];
+        $locRange = ['start' => $locStart->toDateString()] + $range;
         $hitsList = [];
         $locs = null;
         try {
@@ -159,7 +192,7 @@ class Stats
                     break;
                 }
             }
-            $locs = $http->get('/stats/locations', $range + ['limit' => 30]);
+            $locs = $http->get('/stats/locations', $locRange + ['limit' => 30]);
         } catch (\Throwable $e) {
             return ['error' => 'GoatCounter ne répond pas : '.$e->getMessage()];
         }
@@ -177,7 +210,10 @@ class Stats
             if (! $p) {
                 continue;
             }
-            // signaux par jour, après la remise à zéro
+            // signaux par jour, après la remise à zéro : avant rien ne compte ; le jour même, seulement les heures pleines qui suivent
+            $z = $p['kind'] === 'site' ? $visitsZero : $zero;
+            $zeroDay = $z?->toDateString();
+            $zeroHour = $z ? ($z->minute || $z->second ? $z->hour + 1 : $z->hour) : 0;
             $perDay = [];
             foreach ($h['stats'] ?? [] as $s) {
                 $day = $s['day'] ?? '';
@@ -275,6 +311,7 @@ class Stats
             'methods' => $methods,
             'countries' => $countries,
             'zero_at' => $zero?->toIso8601String(),
+            'visits_zero_at' => $visitsZero?->toIso8601String(),
         ];
     }
 

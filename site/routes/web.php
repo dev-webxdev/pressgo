@@ -51,6 +51,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/actualiser', [DashboardController::class, 'refresh'])->name('refresh');
         Route::post('/zero', [DashboardController::class, 'zero'])->name('zero');
         Route::post('/zero-utilisateurs', [DashboardController::class, 'zeroUsage'])->name('zero.usage');
+        Route::post('/zero-visiteurs', [DashboardController::class, 'zeroVisits'])->name('zero.visits');
 
         Route::get('/statistiques', [StatsController::class, 'index'])->name('stats');
 

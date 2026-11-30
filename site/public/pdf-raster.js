@@ -70,3 +70,40 @@ export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
     pdf.destroy();
   }
 }
+
+/**
+ * « Changer le format » : chaque page devient une image (environ 150 ppp, côté long 2500 px au plus).
+ * encode(canvas) fabrique l'image (format, qualité, poids choisis). Seuls les PDF à mot de passe sont refusés.
+ * Retourne [{ blob, w, h, type }], une entrée par page. onProgress({ step: 'page', k, n }).
+ */
+export async function pdfPages(file, { encode, onProgress = () => {} }) {
+  const m = await pdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  let pdf;
+  try { pdf = await m.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; }
+  catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+  try {
+    const n = pdf.numPages, out = [];
+    for (let i = 1; i <= n; i++) {
+      onProgress({ step: 'page', k: i, n });
+      const page = await pdf.getPage(i);
+      try {
+        const size = page.getViewport({ scale: 1 });
+        const scale = Math.min(150 / 72, 2500 / Math.max(size.width, size.height), Math.sqrt(MAX_PIXELS / (size.width * size.height)));
+        const vp = page.getViewport({ scale });
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: g, viewport: vp }).promise;
+        out.push(await encode(c));
+        c.width = c.height = 0;
+      } finally { page.cleanup(); }
+    }
+    return out;
+  } catch (e) {
+    throw e?.code ? e : fail('broken');
+  } finally {
+    pdf.destroy();
+  }
+}

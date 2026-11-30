@@ -27,7 +27,7 @@ class Stats
     public const PERIODS = [7, 30, 90, 365];
 
     /** Les choix de l'accueil (mêmes libellés que INTENT_LABELS dans public/common.js). */
-    public const INTENTS = ['iphone' => 'Photos iPhone → JPG', 'mail' => 'Photo trop lourde', 'pdfsmall' => 'PDF trop lourd', 'pdf' => 'Un seul PDF', 'other' => 'Changer le format'];
+    public const INTENTS = ['iphone' => 'Photos iPhone → JPG', 'mail' => 'Photo trop lourde', 'pdfsmall' => 'PDF trop lourd', 'pdf' => 'Fusionner en un PDF', 'other' => 'Changer le format'];
 
     /** Façons de recevoir les images. */
     public const METHODS = ['zip' => 'Tout dans un seul fichier', 'each' => 'Chaque image à part', 'pdf' => 'PDF', 'une' => 'Une image depuis la liste'];

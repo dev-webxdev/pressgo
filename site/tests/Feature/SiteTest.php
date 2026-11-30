@@ -123,4 +123,29 @@ class SiteTest extends TestCase
         $faq = substr($html, strpos($html, '<!-- contenu:faq'), strpos($html, '<!-- /contenu:faq') - strpos($html, '<!-- contenu:faq'));
         $this->assertCount(substr_count($faq, '<summary>'), $d['faq']);
     }
+
+    public function test_fusionner_des_pdf_et_des_pdf_en_images(): void
+    {
+        // accueil : le cas « Fusionner » (5 cas en tout) et la FAQ qui l'explique
+        $this->get('/')->assertOk()
+            ->assertSee('<button type="button" class="chip" data-case="pdf"><i></i>Fusionner des PDF</button>', false)
+            ->assertDontSee('Papiers à scanner')
+            ->assertSee('<strong>Fusionner en un PDF</strong> : plusieurs PDF et photos réunis en un seul document', false)
+            ->assertSee('Un PDF y devient une image par page.');
+        $this->assertSame(5, substr_count($this->get('/')->getContent(), 'class="chip" data-case='));
+
+        // appli : libellés du cas, fusion avec pdf-lib (hébergé ici), pages en images avec pdf.js
+        $app = file_get_contents(public_path('app.js'));
+        foreach (["side: 'Fusionner en un PDF'", "small: 'PDF et photos'", "title: 'Réunir en un seul PDF'", "sub: 'Range les pages avec les flèches.'",
+            "loadLib('./pdf-merge.js')", 'lib.pdfPages(', "'documents-fusionnes_'", '-page-${k + 1}', "'PDF → JPG, PNG'"] as $bout) {
+            $this->assertStringContainsString($bout, $app);
+        }
+        $merge = file_get_contents(public_path('pdf-merge.js'));
+        $this->assertStringContainsString("from './vendor/pdf-lib.min.js'", $merge);
+        $this->assertStringContainsString('export async function mergePdf(', $merge);
+        $this->assertStringContainsString('export async function countPages(', $merge);
+        $this->assertStringContainsString('export async function pdfPages(', file_get_contents(public_path('pdf-raster.js')));
+        // hors ligne : le nouveau script est gardé par le service worker
+        $this->assertStringContainsString("'pdf-merge.js'", file_get_contents(public_path('sw.js')));
+    }
 }

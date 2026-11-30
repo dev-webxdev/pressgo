@@ -3,7 +3,7 @@
 import { buildZip } from './zip.js';
 import { buildPdf } from './pdf.js';
 import { readTakenDate, dateForName, withTakenDate } from './exif.js';
-import { convertBlob, canEncode } from './convert-core.js';
+import { convertBlob, convertBitmap, canEncode } from './convert-core.js';
 import * as store from './store.js';
 import * as stats from './stats.js';
 import { $, esc, APP, toast } from './common.js';
@@ -24,8 +24,8 @@ const INTENTS = [
     sub: 'Pour un mail ou un site qui refuse ta photo.', type: 'image/jpeg', q: 0.82, maxW: 2560, size: 1 },
   { id: 'pdfsmall', side: 'PDF trop lourd', small: 'dossiers en ligne', crumb: 'Alléger un PDF', title: 'Alléger tes PDF', sizeRow: true, pdfIn: true,
     sub: 'Pour un site ou un mail qui refuse ton PDF.', subMax: 'Chaque page devient une image très légère.', type: 'application/pdf', size: 2 },
-  { id: 'pdf', side: 'Un seul PDF', small: 'papiers scannés', crumb: 'Un seul PDF', title: 'Réunir tes photos dans un PDF',
-    sub: 'Tes papiers en un seul fichier. Range les pages avec les flèches.', type: 'application/pdf', q: 0.85, maxW: 2000, size: 1 },
+  { id: 'pdf', side: 'Fusionner en un PDF', small: 'PDF et photos', crumb: 'Fusionner en un PDF', title: 'Réunir en un seul PDF',
+    sub: 'Range les pages avec les flèches.', type: 'application/pdf', q: 0.85, maxW: 2000, size: 1 },
   { id: 'other', side: 'Changer le format', small: 'JPG, PNG, WebP…', crumb: 'Changer le format', title: 'Changer le format de tes images', sizeRow: true, manual: true,
     sub: 'Choisis le format, puis ajoute tes images.', type: 'image/jpeg', q: 0.85, maxW: 0, size: 0 },
 ];
@@ -65,9 +65,17 @@ const stem = (n) => n.replace(/\.[^.]+$/, '');
 const slug = (s) => (s || 'images').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_') || 'images';
 const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isImage = (f) => f.type.startsWith('image/') || isHeic(f);
-// Choix « Mon PDF est trop lourd » : la liste ne traite que les PDF ; les autres choix, seulement les images.
+// Choix « PDF trop lourd » : la liste ne traite que les PDF. Un PDF dans les autres choix :
+// « Fusionner en un PDF » (ou format PDF) → ses pages s'ajoutent au PDF final ; « Changer le format » → une image par page.
 const pdfMode = () => S.intent === 'pdfsmall';
-const fits = (it) => it.pdf === pdfMode();
+const mergeMode = () => !pdfMode() && currentOpts().out === 'application/pdf';
+/** Ce qu'on fait d'un PDF avec le choix actuel : 'slim', 'merge', 'pages' ou null (pas pour ce choix). */
+const pdfRole = () => (pdfMode() ? 'slim' : mergeMode() ? 'merge' : S.manual ? 'pages' : null);
+const fits = (it) => (it.pdf ? !!pdfRole() : !pdfMode());
+// Poids du résultat (un PDF en images : toutes ses pages) et nombre de fichiers qu'il donne.
+const outSize = (it) => (it.out.parts ? it.out.parts.reduce((s, p) => s + p.blob.size, 0) : it.out.blob.size);
+const outCount = (list) => list.reduce((s, i) => s + (i.out.parts ? i.out.parts.length : 1), 0);
+const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 function currentOpts() {
   if (pdfMode()) return { pdfIn: true, method: S.pdfMethod, maxBytes: S.size * MB, type: null, out: null };
   if (S.manual) {
@@ -114,9 +122,16 @@ const pdfFail = (code) => Object.assign(new Error(code), { code });
 const PDF_ERRORS = {
   locked: 'Ce PDF est protégé (mot de passe ou verrou) : on ne peut pas le modifier. Ouvre-le, enregistre une copie sans protection, puis réessaie.',
   broken: 'Ce PDF est abîmé ou incomplet : on n’arrive pas à le lire. Essaie de l’enregistrer à nouveau depuis le logiciel qui l’a créé.',
-  offline: 'Pour alléger les PDF, la page a besoin d’internet la toute première fois. Reconnecte-toi puis réessaie.',
+  offline: 'Pour lire les PDF, la page a besoin d’internet la toute première fois. Reconnecte-toi puis réessaie.',
   fail: 'Ce PDF n’a pas pu être allégé (il est peut-être trop gros pour cet appareil). Essaie l’autre méthode, ou dis-le-nous.',
+  // fusion, PDF en images : message court, le PDF est simplement laissé de côté
+  lockedShort: 'PDF protégé par un mot de passe : laissé de côté.',
+  failPages: 'Ce PDF n’a pas pu être lu (trop gros pour cet appareil ?).',
 };
+const loadLib = (path) => import(path).catch(() => { throw pdfFail('offline'); });
+// Un PDF lu à la fois (pages en images) : c'est lourd en mémoire.
+let pdfChain = Promise.resolve();
+const oneAtATime = (fn) => { const r = pdfChain.then(fn); pdfChain = r.catch(() => {}); return r; };
 let slimWorker = null, slimId = 0;
 const slimPending = new Map();
 function slimInWorker(file, maxBytes, onProgress) {
@@ -141,7 +156,7 @@ function slimInWorker(file, maxBytes, onProgress) {
   return new Promise((res, rej) => { slimPending.set(id, { res, rej, onProgress }); slimWorker.postMessage({ id, file, maxBytes }); });
 }
 async function shrinkPdf(file, o, onProgress) {
-  const load = (path) => import(path).catch(() => { throw pdfFail('offline'); });
+  const load = loadLib;
   if (o.method === 'max') return (await load('./pdf-raster.js')).rasterPdf(file, { maxBytes: o.maxBytes, onProgress });
   if (useWorkers) return slimInWorker(file, o.maxBytes, onProgress);
   return (await load('./pdf-slim.js')).slimPdf(new Uint8Array(await file.arrayBuffer()), { maxBytes: o.maxBytes, onProgress });
@@ -185,6 +200,9 @@ function pump() {
   }
 }
 async function processPdf(it) {
+  const role = pdfRole();
+  if (role === 'merge') return mergeItem(it);
+  if (role === 'pages') return pagesItem(it);
   const myGen = it.gen, o = currentOpts();
   let raf = 0;
   const onProgress = (p) => {
@@ -204,6 +222,50 @@ async function processPdf(it) {
     if (myGen !== it.gen) return;
     it.status = 'err';
     it.error = PDF_ERRORS[err.code] || PDF_ERRORS.fail;
+  }
+  it.progress = '';
+  renderItem(it); refreshTotals();
+}
+// « Fusionner en un PDF » : on vérifie seulement que le PDF se lit, et on compte ses pages.
+async function mergeItem(it) {
+  const myGen = it.gen;
+  try {
+    const pages = await (await loadLib('./pdf-merge.js')).countPages(it.file);
+    if (myGen !== it.gen) return;
+    it.out = { blob: it.file, type: 'application/pdf', pages, merge: true };
+    it.status = 'done';
+  } catch (err) {
+    if (myGen !== it.gen) return;
+    it.status = 'err';
+    it.error = err.code === 'locked' ? PDF_ERRORS.lockedShort : PDF_ERRORS[err.code] || PDF_ERRORS.broken;
+  }
+  renderItem(it); refreshTotals();
+}
+// « Changer le format » : chaque page devient une image au format choisi.
+async function pagesItem(it) {
+  const myGen = it.gen, o = currentOpts();
+  try {
+    const parts = await oneAtATime(async () => {
+      if (myGen !== it.gen) return null;
+      const lib = await loadLib('./pdf-raster.js');
+      return lib.pdfPages(it.file, {
+        encode: (c) => convertBitmap(c, o),
+        onProgress: (p) => {
+          if (myGen !== it.gen) return;
+          it.progress = `Page ${p.k} sur ${p.n}`;
+          const el = document.querySelector(`#f${it.id} .prog`); if (el) el.textContent = it.progress;
+        },
+      });
+    });
+    if (myGen !== it.gen || !parts) return;
+    if (it.afterUrl) URL.revokeObjectURL(it.afterUrl);
+    it.out = { parts, type: parts[0].type, pages: parts.length };
+    it.afterUrl = URL.createObjectURL(parts[0].blob);
+    it.status = 'done';
+  } catch (err) {
+    if (myGen !== it.gen) return;
+    it.status = 'err';
+    it.error = err.code === 'locked' ? PDF_ERRORS.lockedShort : err.code === 'offline' ? PDF_ERRORS.offline : err.code === 'broken' ? PDF_ERRORS.broken : PDF_ERRORS.failPages;
   }
   it.progress = '';
   renderItem(it); refreshTotals();
@@ -235,9 +297,9 @@ async function processItem(it) {
 const fileKey = (f) => `${f.name.toLowerCase()}|${f.size}|${f.lastModified}`;
 
 async function addFiles(list, opts = {}) {
-  // Des PDF déposés (sans image) alors qu'un autre choix est actif : on passe tout seul sur « Mon PDF est trop lourd ».
+  // Des PDF déposés (sans image) alors que le choix actuel ne sait rien en faire : on passe tout seul sur « PDF trop lourd ».
   let switched = false;
-  if (!opts.restored && !pdfMode() && list.some((x) => isPdf(x.file)) && !list.some((x) => isImage(x.file))) {
+  if (!opts.restored && !pdfRole() && list.some((x) => isPdf(x.file)) && !list.some((x) => isImage(x.file))) {
     const it = INTENTS.find((i) => i.id === 'pdfsmall');
     S.intent = it.id; S.size = it.size; S.manual = false; switched = true; changed();
   }
@@ -271,8 +333,8 @@ async function addFiles(list, opts = {}) {
     const n = accepted.filter(fits).length, off = accepted.length - n;
     let msg = n ? `${n} PDF ajouté${n > 1 ? 's' : ''}` : 'Aucun PDF ajouté';
     if (dupes) msg += `. ${dupes} étai${dupes > 1 ? 'ent' : 't'} déjà dans la liste, on ne les remet pas`;
-    if (switched) msg += '. On est passé sur « Mon PDF est trop lourd »';
-    if (off) msg += `. ${off > 1 ? `${off} images` : '1 image'} mise${off > 1 ? 's' : ''} de côté : choisis « Ma photo est trop lourde » pour ${off > 1 ? 'elles' : 'elle'}`;
+    if (switched) msg += '. On est passé sur « PDF trop lourd »';
+    if (off) msg += `. ${off > 1 ? `${off} images` : '1 image'} mise${off > 1 ? 's' : ''} de côté`;
     toast(msg + '.', switched || off ? 'info' : 'ok');
     return;
   }
@@ -282,15 +344,16 @@ async function addFiles(list, opts = {}) {
     if (!selected) select(accepted[0]);
     return;
   }
-  const imgs = accepted.filter(fits);
-  const added = imgs.length > 1 ? `${imgs.length} nouvelles images ajoutées` : '1 nouvelle image ajoutée';
-  let msg = dupes ? `${added}. ${dupes} étai${dupes > 1 ? 'ent' : 't'} déjà dans la liste, on ne les remet pas.` : added.replace(' nouvelles', '').replace(' nouvelle', '');
+  const imgs = accepted.filter((i) => fits(i) && !i.pdf), pdfsIn = accepted.filter((i) => fits(i) && i.pdf).length;
+  let added = imgs.length > 1 ? `${imgs.length} nouvelles images ajoutées` : '1 nouvelle image ajoutée';
+  if (pdfsIn) added = imgs.length ? `${imgs.length + pdfsIn} nouveaux fichiers ajoutés` : `${pdfsIn} nouveau${pdfsIn > 1 ? 'x' : ''} PDF ajouté${pdfsIn > 1 ? 's' : ''}`;
+  let msg = dupes ? `${added}. ${dupes} étai${dupes > 1 ? 'ent' : 't'} déjà dans la liste, on ne les remet pas.` : added.replace(/ nouve(lles|lle|aux|au)/, '');
   // Mode iPhone mais photos déjà lisibles partout : on les convertit quand même, et on le dit.
   const notHeic = S.intent === 'iphone' ? imgs.filter((i) => !isHeic(i.file)).length : 0;
   if (notHeic && notHeic === imgs.length) msg += notHeic > 1 ? '. Ce ne sont pas des photos iPhone : elles s’ouvraient déjà partout, on les a juste passées en JPG.' : '. Ce n’est pas une photo iPhone : elle s’ouvrait déjà partout, on l’a juste passée en JPG.';
   else if (notHeic) msg += notHeic > 1 ? `. ${notHeic} n’étaient pas des photos iPhone : passées en JPG quand même.` : '. 1 n’était pas une photo iPhone : passée en JPG quand même.';
   const offPdf = accepted.filter((i) => !fits(i)).length;
-  if (offPdf) msg = msg.replace(/\.$/, '') + `. ${offPdf} PDF mis de côté : choisis « Mon PDF est trop lourd » pour ${offPdf > 1 ? 'eux' : 'lui'}.`;
+  if (offPdf) msg = msg.replace(/\.$/, '') + `. ${offPdf} PDF mis de côté.`;
   toast(msg, notHeic || offPdf ? 'info' : 'ok');
   if (!selected) select(accepted.find(fits));
 }
@@ -345,11 +408,15 @@ function askHome() {
     return `<span style="background-image:url('${u}')"></span>`;
   }).join('') + (n > 6 ? `<span class="plus">+${n - 5}</span>` : '');
   // les choix possibles, le plus probable en premier et mis en avant
-  const ids = pdfs === n ? ['pdfsmall'] : [...(heic ? ['iphone'] : []), 'mail', 'pdf', 'other', ...(heic ? [] : ['iphone'])];
-  const conseil = pdfs === n ? 'pdfsmall' : heic ? 'iphone' : 'mail';
+  // que des PDF : alléger (1 PDF) ou fusionner (2 et plus), ou en faire des images ; PDF et photos : fusionner
+  const ids = pdfs === n ? (n > 1 ? ['pdf', 'pdfsmall', 'other'] : ['pdfsmall', 'pdf', 'other'])
+    : pdfs ? ['pdf', ...(heic ? ['iphone'] : []), 'mail', 'other']
+    : [...(heic ? ['iphone'] : []), 'mail', 'pdf', 'other', ...(heic ? [] : ['iphone'])];
+  const conseil = pdfs === n ? (n > 1 ? 'pdf' : 'pdfsmall') : pdfs ? 'pdf' : heic ? 'iphone' : 'mail';
   $('#askList').innerHTML = ids.map((id) => {
     const it = INTENTS.find((i) => i.id === id);
-    return `<button type="button" role="listitem" data-ask="${id}" class="${id === conseil ? 'conseil' : ''}"><i aria-hidden="true"></i><span>${esc(it.side)}<small>${esc(it.small)}</small></span>${id === conseil ? '<em>conseillé</em>' : ''}</button>`;
+    const small = id === 'other' && pdfs === n ? 'PDF → JPG, PNG' : it.small;
+    return `<button type="button" role="listitem" data-ask="${id}" class="${id === conseil ? 'conseil' : ''}"><i aria-hidden="true"></i><span>${esc(it.side)}<small>${esc(small)}</small></span>${id === conseil ? '<em>conseillé</em>' : ''}</button>`;
   }).join('');
   $('#askList').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => chooseHome(b.dataset.ask); });
   $('#homeAsk').hidden = false;
@@ -366,6 +433,8 @@ function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); flux.preview
 function chooseHome(id) {
   const list = pendingHome.splice(0);
   closeAsk();
+  // des PDF à « Changer le format » : on en fait des images (JPG si le format retenu était PDF)
+  if (id === 'other' && list.every((x) => isPdf(x.file)) && S.fmt === 'application/pdf') { S.fmt = 'image/jpeg'; if (S.intent === 'other') changed(); }
   openCase(id); setView(true);
   if (list.length) addFiles(list);
 }
@@ -415,7 +484,8 @@ function renderIntents() {
   // On peut toujours choisir « Tous les fichiers » en bas de la fenêtre. Sur téléphone, on ne filtre pas :
   // le sélecteur de l'iPhone convertit déjà ses photos, et un filtre strict griserait la galerie.
   const heicOnly = cur.id === 'iphone' && !isTouch;
-  $('#pick').accept = pdfIn ? '.pdf,application/pdf' : heicOnly ? '.heic,.heif,image/heic,image/heif' : 'image/*,.heic,.heif';
+  const both = cur.id === 'pdf' || cur.id === 'other'; // photos et PDF acceptés
+  $('#pick').accept = pdfIn ? '.pdf,application/pdf' : heicOnly ? '.heic,.heif,image/heic,image/heif' : both ? 'image/*,.heic,.heif,.pdf,application/pdf' : 'image/*,.heic,.heif';
   $('#gpsNote').textContent = pdfIn ? 'Les infos cachées sont effacées' : 'Le lieu de la photo est effacé';
   $('#proofTitle').textContent = pdfIn ? '0 fichier envoyé sur internet' : '0 photo envoyée sur internet';
   const sizes = pdfIn ? PDF_SIZES : SIZES;
@@ -446,9 +516,11 @@ function renderIntents() {
 function renderDrop() {
   const cur = INTENTS.find((i) => i.id === S.intent), pdfIn = !!cur.pdfIn;
   const heicOnly = cur.id === 'iphone' && !isTouch, more = items.length > 0;
-  const what = pdfIn ? 'PDF' : heicOnly ? 'photos iPhone' : 'photos';
+  const both = cur.id === 'pdf' || cur.id === 'other';
+  const what = pdfIn ? 'PDF' : heicOnly ? 'photos iPhone' : both ? 'fichiers' : 'photos';
+  const touch = pdfIn ? 'PDF' : both ? 'fichiers' : 'photos';
   $('#drop .desk strong').textContent = more ? `Ajouter d’autres ${what}` : `Choisir mes ${what}`;
-  $('#drop .touch strong').textContent = more ? `Ajouter d’autres ${pdfIn ? 'PDF' : 'photos'}` : `Choisir mes ${pdfIn ? 'PDF' : 'photos'}`;
+  $('#drop .touch strong').textContent = more ? `Ajouter d’autres ${touch}` : `Choisir mes ${touch}`;
   $('#drop .desk .dz-sub').textContent = 'ou glisse-les ici';
 }
 // Le choix de couleur de fond n'apparaît que s'il sert à quelque chose (image transparente → JPG).
@@ -479,10 +551,26 @@ function rowHtml(it, thumb, poids, etat, acts, why) {
   return `<li class="file s-${it.status}" id="f${it.id}">${thumb}
     <div class="meta"><b class="nm">${esc((it.dir ? it.dir + '/' : '') + it.file.name)}</b><span class="poids">${poids}</span></div>${etat}<span class="acts">${acts}</span>${why ? `<p class="why${it.status === 'err' ? ' bad' : ''}">${esc(why)}</p>` : ''}</li>`;
 }
-// Ligne d'un PDF (choix « Mon PDF est trop lourd »).
+// Flèches pour ranger les pages du PDF final.
+function moveBtns(it) {
+  if (!mergeMode() || items.length < 2 || it.status === 'off') return '';
+  const k = items.indexOf(it);
+  return `<button type="button" class="ico mv" data-up="${it.id}" aria-label="Monter" title="Monter" ${k === 0 ? 'disabled' : ''}>${ICO.up}</button><button type="button" class="ico mv" data-down="${it.id}" aria-label="Descendre" title="Descendre" ${k === items.length - 1 ? 'disabled' : ''}>${ICO.down}</button>`;
+}
+const pagesTxt = (n) => plural(n, 'page');
+// Ligne d'un PDF : à alléger, à fusionner ou à changer en images.
 function pdfItemHtml(it) {
   let etat, acts = '', poids = `PDF · ${esc(fmtSize(it.file.size))}`, why = '';
-  if (it.status === 'done') {
+  const role = pdfRole();
+  if (it.status === 'done' && it.out.merge) {
+    poids = `PDF · ${esc(fmtSize(it.file.size))} · ${pagesTxt(it.out.pages)}`;
+    etat = pill('ok', 'Prêt');
+  } else if (it.status === 'done' && it.out.parts) {
+    const n = it.out.parts.length;
+    poids = `PDF · ${pagesTxt(n)} → <b>${plural(n, 'image')} ${esc(LABEL[it.out.type] || '')}</b> · ${esc(fmtSize(outSize(it)))}`;
+    etat = pill('ok', 'Prêt');
+    acts = oneBtn(it);
+  } else if (it.status === 'done') {
     const o = it.out;
     poids = `PDF <s>${esc(fmtSize(it.file.size))}</s> → <b>${esc(fmtSize(o.blob.size))}</b>${o.same ? '' : gainTxt(it.file.size, o.blob.size)} · ${o.pages} page${o.pages > 1 ? 's' : ''}`;
     etat = pill(o.same ? 'off' : 'ok', o.same ? 'Déjà optimisé' : 'Prêt');
@@ -496,10 +584,12 @@ function pdfItemHtml(it) {
   } else if (it.status === 'run') {
     poids = `PDF · ${esc(fmtSize(it.file.size))} · <span class="prog">${esc(it.progress || 'Ouverture…')}</span><span class="bar" role="progressbar" aria-label="Compression en cours"><i></i></span>`;
     etat = pill('en', 'en cours');
-  } else if (it.status === 'err') { etat = pill('err', 'Pas possible'); acts = retryBtn(it); why = it.error; }
-  else if (it.status === 'off') { etat = pill('off', 'Pas pour ce choix'); why = 'C’est un PDF : choisis « Mon PDF est trop lourd » pour l’alléger.'; }
+  } else if (it.status === 'err') { etat = pill('err', 'Pas possible'); acts = it.error === PDF_ERRORS.lockedShort ? '' : retryBtn(it); why = it.error; }
+  else if (it.status === 'off') { etat = pill('off', 'Pas pour ce choix'); why = 'C’est un PDF : choisis « PDF trop lourd » ou « Fusionner en un PDF ».'; }
   else etat = pill('en', 'en attente');
-  return rowHtml(it, '<span class="thumb pdf-thumb" aria-hidden="true">PDF</span>', poids, etat, acts + delBtn(it), why);
+  if (it.status === 'run' && role !== 'slim') poids = `PDF · ${esc(fmtSize(it.file.size))} · <span class="prog">${esc(it.progress || 'Lecture…')}</span><span class="bar" role="progressbar" aria-label="Lecture en cours"><i></i></span>`;
+  const thumb = it.status === 'done' && it.out.parts && it.afterUrl ? `<img class="thumb" src="${it.afterUrl}" alt="" loading="lazy">` : '<span class="thumb pdf-thumb" aria-hidden="true">PDF</span>';
+  return rowHtml(it, thumb, poids, etat, acts + moveBtns(it) + delBtn(it), why);
 }
 function itemHtml(it) {
   if (it.pdf) return pdfItemHtml(it);
@@ -519,12 +609,9 @@ function itemHtml(it) {
     if (/gif/.test(it.file.type)) why = (why ? why + ' ' : '') + 'Les GIF animés deviennent une image fixe.';
   } else if (it.status === 'run') { poids = `${from} · on ${S.intent === 'mail' ? 'l’allège' : 'la prépare'}…<span class="bar" role="progressbar" aria-label="Conversion en cours"><i></i></span>`; etat = pill('en', 'en cours'); }
   else if (it.status === 'err') { etat = pill('err', 'Pas lisible'); acts = retryBtn(it); why = it.error; }
-  else if (it.status === 'off') { etat = pill('off', 'Pas pour ce choix'); why = 'C’est une image : choisis « Ma photo est trop lourde » ou « Je veux un seul PDF » pour elle.'; }
+  else if (it.status === 'off') { etat = pill('off', 'Pas pour ce choix'); why = 'C’est une image : choisis « Photo trop lourde » ou « Fusionner en un PDF ».'; }
   else etat = pill('en', 'en attente');
-  if (pdf && items.length > 1 && it.status !== 'off') {
-    const k = items.indexOf(it);
-    acts += `<button type="button" class="ico mv" data-up="${it.id}" aria-label="Monter cette page" title="Monter" ${k === 0 ? 'disabled' : ''}>${ICO.up}</button><button type="button" class="ico mv" data-down="${it.id}" aria-label="Descendre cette page" title="Descendre" ${k === items.length - 1 ? 'disabled' : ''}>${ICO.down}</button>`;
-  }
+  acts += moveBtns(it);
   const thumb = it.afterUrl || (isHeic(it.file) ? '' : (it.beforeUrl || ''));
   return rowHtml(it, thumb ? `<img class="thumb" src="${thumb}" alt="" loading="lazy">` : '<span class="thumb"></span>', poids, etat, acts + delBtn(it), why);
 }
@@ -534,8 +621,8 @@ function refreshTotals() {
   const done = doneItems();
   const todo = items.filter((i) => fits(i) && i.status !== 'err').length;
   const all = items.filter(fits).length;
-  const before = done.reduce((s, i) => s + i.file.size, 0), after = done.reduce((s, i) => s + i.out.blob.size, 0);
-  const pin = pdfMode();
+  const before = done.reduce((s, i) => s + i.file.size, 0), after = done.reduce((s, i) => s + outSize(i), 0);
+  const pin = pdfMode(), merge = mergeMode();
   // liste
   const pdfs = items.filter((i) => i.pdf).length;
   $('#listHead').hidden = !items.length;
@@ -544,12 +631,14 @@ function refreshTotals() {
   $('#clearAll').hidden = !items.length;
   // carte « Résultat »
   const gain = before ? Math.round((1 - after / before) * 100) : 0;
-  $('#resGain').textContent = done.length ? (gain >= 0 ? `−${gain} %` : `+${-gain} %`) : '—';
-  $('#resSaved').textContent = done.length ? (before > after ? `${fmtSize(before - after)} gagnés` : 'déjà très légères') : '';
+  // fusion : le nombre de pages du PDF final et son poids (à peu près)
+  const pages = done.reduce((s, i) => s + (i.pdf ? i.out.pages : 1), 0);
+  $('#resGain').textContent = !done.length ? '—' : merge ? pagesTxt(pages) : gain >= 0 ? `−${gain} %` : `+${-gain} %`;
+  $('#resSaved').textContent = !done.length ? '' : merge ? `environ ${fmtSize(after)}` : before > after ? `${fmtSize(before - after)} gagnés` : 'déjà très légères';
   $('#resBar').style.width = done.length ? Math.max(2, Math.min(100, (after / before) * 100)) + '%' : '0';
   $('#resBefore').textContent = done.length ? fmtSize(before) : '—';
   $('#resAfter').textContent = done.length ? fmtSize(after) : '—';
-  $('#resReadyLbl').textContent = pin ? 'PDF prêts' : 'Photos prêtes';
+  $('#resReadyLbl').textContent = pin || (pdfs && pdfs === items.length) ? 'PDF prêts' : pdfs ? 'Fichiers prêts' : 'Photos prêtes';
   $('#resReady').textContent = all ? `${done.length} sur ${all}` : '—';
   // bouton « Tout télécharger » (et ses options, juste au-dessus)
   if (!busy) {
@@ -580,7 +669,7 @@ function setSplit(v) { $('#cmpAfterWrap').style.clipPath = `inset(0 0 0 ${v}%)`;
 function finalNames(list, preset = S.preset) {
   const used = new Set();
   return list.map((it, i) => {
-    if (it.pdf) {
+    if (it.pdf && !it.out?.parts) {
       // Même nom + « -compressé » (ou le nom d'origine si le fichier est gardé tel quel).
       const dir = S.keepDirs && it.dir ? it.dir + '/' : '';
       const base = it.out?.same ? stem(it.file.name) : `${stem(it.file.name)}-compressé`;
@@ -596,11 +685,26 @@ function finalNames(list, preset = S.preset) {
     else if (preset === 'date') base = d;
     else base = `${slug(S.album || 'Mes images')}_${String(i + 1).padStart(3, '0')}`;
     const dir = S.keepDirs && it.dir ? it.dir + '/' : '';
-    let name = `${dir}${base}.${e}`;
-    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${dir}${base}_${n}.${e}`;
-    used.add(name.toLowerCase());
-    return name;
+    const one = (b) => {
+      let name = `${dir}${b}.${e}`;
+      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${dir}${b}_${n}.${e}`;
+      used.add(name.toLowerCase());
+      return name;
+    };
+    // un PDF changé en images : « document-page-1.jpg », « document-page-2.jpg »…
+    if (it.out?.parts) return it.out.parts.map((_, k) => one(`${base}-page-${k + 1}`));
+    return one(base);
   });
+}
+/** Fichiers à télécharger, dans l'ordre : [{ name, blob, date }] (un PDF changé en images en donne un par page). */
+async function outFiles(list) {
+  const names = finalNames(list), out = [];
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i], date = new Date(it.file.lastModified);
+    if (it.out.parts) it.out.parts.forEach((p, k) => out.push({ name: names[i][k], blob: p.blob, date }));
+    else out.push({ name: names[i], blob: await finalBlob(it), date });
+  }
+  return out;
 }
 
 // Carte « Télécharger » (à droite) : 2 ou 3 choix, un seul bouton. Le renommage est caché (facultatif).
@@ -612,8 +716,9 @@ function renderDialog() {
   const done = doneItems();
   const n = done.length;
   const pdf = currentOpts().out === 'application/pdf';
-  const after = done.reduce((s, i) => s + i.out.blob.size, 0);
-  const many = n > 1;
+  const after = done.reduce((s, i) => s + outSize(i), 0);
+  const files = outCount(done); // un PDF changé en images : une image par page
+  const many = files > 1;
   if (!how) how = 'zip';
   const eff = pdf ? 'pdf' : (!many && how === 'zip' ? 'each' : how);
 
@@ -623,7 +728,7 @@ function renderDialog() {
   $('#howZip').hidden = pdf || !many;
   $('#howEach').hidden = pdf;
   $('#howPdf').hidden = !pdf;
-  $('#eachHint').textContent = many ? `${n} fichiers séparés` : 'Dans « Téléchargements »';
+  $('#eachHint').textContent = many ? `${files} fichiers séparés` : 'Dans « Téléchargements »';
   $('#howEach b').textContent = pin ? 'Chaque PDF à part' : 'Chaque image à part';
   $('#howZip small').textContent = 'Un seul fichier, pratique à envoyer'; void pin;
   document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.how === eff)));
@@ -631,7 +736,7 @@ function renderDialog() {
   $('#nameMore').hidden = pdf || pin || !n;
   const first = done.slice(0, 1);
   $('#presets').innerHTML = PRESETS.map((p) => {
-    const ex = first.length ? finalNames(first, p.id)[0].split('/').pop() : '';
+    const ex = first.length ? [].concat(finalNames(first, p.id)[0])[0].split('/').pop() : '';
     return `<button type="button" class="name-opt" role="radio" aria-checked="${S.preset === p.id}" data-preset="${p.id}"><span class="dot" aria-hidden="true"></span><span><b>${esc(p.label)}</b><small>Ex : ${esc(ex)}</small></span></button>`;
   }).join('');
   $('#albumWrap').hidden = S.preset !== 'num';
@@ -647,7 +752,7 @@ function renderDialog() {
   if (!go.disabled) go.textContent = eff === 'pdf' ? `Télécharger le PDF · ${fmtSize(after)}`
     : eff === 'zip' ? `Télécharger · 1 fichier, ${fmtSize(after)}`
     : pin ? (many ? `Télécharger les ${n} PDF` : `Télécharger le PDF · ${fmtSize(after)}`)
-    : many ? `Télécharger les ${n} images` : `Télécharger l’image · ${fmtSize(after)}`;
+    : many ? `Télécharger les ${files} images` : `Télécharger l’image · ${fmtSize(after)}`;
   const one = pin ? 'le' : 'la';
   $('#dlWhere').hidden = true; // moins de texte
   $('#dlWhere').textContent = APP ? `Tu ${many || eff === 'zip' ? 'les' : one} retrouveras dans « Téléchargements » : le dossier s’ouvrira tout seul.`
@@ -704,7 +809,14 @@ function bind() {
     else if (t.dataset.preset) { S.preset = t.dataset.preset; saveSettings(); renderDialog(); if (S.preset === 'num') $('#album').focus(); }
     else if (t.dataset.how) { how = t.dataset.how; renderDialog(); }
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
-    else if (t.dataset.one) { const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)].split('/').pop(); finalBlob(it).then((b) => save(b, n)).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed); }
+    else if (t.dataset.one) {
+      const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)];
+      // un PDF de plusieurs pages changé en images : un ZIP « document.zip »
+      const file = Array.isArray(n)
+        ? (n.length > 1 ? outFiles([it]).then((f) => buildZip(f.map((x) => ({ ...x, name: x.name.split('/').pop() })))).then((z) => [z, stem(it.file.name) + '.zip']) : Promise.resolve([it.out.parts[0].blob, n[0]]))
+        : finalBlob(it).then((b) => [b, n]);
+      file.then(([b, name]) => save(b, name.split('/').pop())).then((p) => { stats.countImages(S.intent, 1, 'une'); if (APP) reveal(p); }).catch(saveFailed);
+    }
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it && fits(it)) { it.status = 'wait'; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
     else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); if (!items.length) backHome(); }
     else if (t.dataset.z) {
@@ -803,19 +915,22 @@ function bind() {
     try {
       if (eff === 'pdf') {
         btn.textContent = 'Création du PDF…';
-        const name = 'mon_document_' + today() + '.pdf';
-        last = await save(await buildPdf(done.map((i) => ({ jpeg: i.out.blob, w: i.out.w, h: i.out.h }))), name);
+        // avec des PDF dans la liste : pdf-lib réunit toutes leurs pages et les photos, dans l'ordre de la liste
+        const name = (done.some((i) => i.pdf) ? 'documents-fusionnes_' : 'mon_document_') + today() + '.pdf';
+        const blob = done.some((i) => i.pdf)
+          ? (await (await loadLib('./pdf-merge.js')).mergePdf(done.map((i) => (i.pdf ? { pdf: i.file } : { jpeg: i.out.blob, w: i.out.w, h: i.out.h })),
+            (k, tot) => { btn.textContent = `Création du PDF… ${k} sur ${tot}`; })).blob
+          : await buildPdf(done.map((i) => ({ jpeg: i.out.blob, w: i.out.w, h: i.out.h })));
+        last = await save(blob, name);
       } else if (eff === 'each') {
-        const names = finalNames(done);
-        for (let i = 0; i < done.length; i++) {
-          btn.textContent = `Téléchargement… ${i + 1} sur ${done.length}`;
-          last = await save(await finalBlob(done[i]), names[i].split('/').pop());
+        const files = await outFiles(done);
+        for (let i = 0; i < files.length; i++) {
+          btn.textContent = `Téléchargement… ${i + 1} sur ${files.length}`;
+          last = await save(files[i].blob, files[i].name.split('/').pop());
           if (!APP) await new Promise((r) => setTimeout(r, 250));
         }
       } else {
-        const names = finalNames(done);
-        const entries = [];
-        for (let i = 0; i < done.length; i++) entries.push({ name: names[i], blob: await finalBlob(done[i]), date: new Date(done[i].file.lastModified) });
+        const entries = await outFiles(done);
         const zip = await buildZip(entries, (k, tot) => { btn.textContent = `Préparation… ${k} sur ${tot}`; });
         last = await save(zip, zipName());
       }

@@ -52,7 +52,7 @@ jobs:
         working-directory: .
         run: |
           node windows/copy-web.mjs
-          for f in index.html contact.html app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js vendor/pdfjs.min.js vendor/pdf-lib.min.js; do
+          for f in index.html contact.html app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js pdf-merge.js pdf-raster.js vendor/pdfjs.min.js vendor/pdfjs.worker.min.js vendor/pdf-lib.min.js; do
             test -f "windows/dist/$f" || { echo "::error::windows/dist/$f manquant"; exit 1; }
           done
           for f in sw.js index.php statistiques.html; do
@@ -91,7 +91,7 @@ jobs:
             has "$p" "$r" "x-content-type-options: nosniff"; has "$p" "$r" "referrer-policy: no-referrer"
             has "$p" "$r" "strict-transport-security: max-age=31536000"; once "$p" "$r" "content-security-policy"
           done
-          for p in /app.js /style.css /sw.js /heic2any.min.js /vendor/pdfjs.min.js /vendor/pdfjs.worker.min.js; do
+          for p in /app.js /style.css /sw.js /heic2any.min.js /pdf-merge.js /vendor/pdf-lib.min.js /vendor/pdfjs.min.js /vendor/pdfjs.worker.min.js; do
             r=$(get "$p"); has "$p" "$r" "http/1.1 200"; has "$p" "$r" "$csp"; has "$p" "$r" "cache-control: no-cache"
             has "$p" "$r" "x-content-type-options: nosniff"; once "$p" "$r" "content-security-policy"; once "$p" "$r" "cache-control"
           done

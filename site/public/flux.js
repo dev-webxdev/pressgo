@@ -11,7 +11,7 @@ export const CAS = [
   { id: 'iphone', mot: 'envoyer', choix: 'iPhone → JPG', regle: 'Format : <b>JPG</b>', noms: ['IMG_2041.jpg', 'IMG_2042.jpg', 'IMG_2043.jpg'], g: '✓ HEIC → JPG' },
   { id: 'mail', mot: 'envoyer', choix: 'Alléger', regle: 'Chaque photo : <b>moins de 1 Mo</b>', noms: ['vacances.jpg', 'plage.jpg', 'diner.jpg'], g: '✓ 8,4 Mo → 0,9 Mo' },
   { id: 'pdfsmall', mot: 'déposer', choix: 'Alléger un PDF', regle: 'Le PDF fera : <b>moins de 2 Mo</b>', noms: ['dossier.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 Mo → 1,8 Mo' },
-  { id: 'pdf', mot: 'imprimer', choix: 'Un seul PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['papiers.pdf', 'page 2', 'page 3'], g: '✓ 3 photos → 1 PDF' },
+  { id: 'pdf', mot: 'imprimer', choix: 'Fusionner en un PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['documents.pdf', 'page 2', 'page 3'], g: '✓ 3 fichiers → 1 PDF' },
   { id: 'other', mot: 'partager', choix: 'Changer le format', regle: 'Format : <b>JPG</b>', noms: ['logo.jpg', 'capture.jpg', 'icone.jpg'], g: '✓ PNG → JPG' },
 ];
 // Le mot en couleur du titre ne change que s'il fait partie de ces mots (le titre est modifiable dans l'admin).

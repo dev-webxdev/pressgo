@@ -865,6 +865,9 @@ window.addEventListener('beforeunload', (e) => {
 
 // Mac : Cmd au lieu de Ctrl dans les astuces.
 if (/Mac/.test(navigator.platform) && !isTouch) document.querySelectorAll('kbd.mod').forEach((k) => (k.textContent = '⌘ Cmd'));
+// l'accueil repart toujours du haut (le navigateur remettait l'ancienne position en actualisant)
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (location.hash !== '#outil' && !location.hash) scrollTo(0, 0);
 renderIntents(); bind(); initReveal(); detectAvif();
 if (location.hash === '#outil') setView(true, { push: false });
 refreshTotals(); restore();

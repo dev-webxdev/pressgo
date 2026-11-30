@@ -22,12 +22,13 @@ export function initReveal() {
   const hd = $('#hd');
   const onScroll = () => hd.classList.toggle('solid', scrollY > 10);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  const els = [...document.querySelectorAll('.home .in, .hero > h1, .hero > p')];
+  // le haut de l'accueil (titre, bouton, schéma) apparaît en CSS dès le chargement ; ici seulement ce qui est plus bas
+  const els = [...document.querySelectorAll('.home .in')].filter((el) => !el.closest('.hero') && el.id !== 'flux');
   els.forEach((el) => el.classList.add('in'));
   if (reduce || !('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('vu')); return; }
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('vu'); io.unobserve(e.target); } }), { threshold: 0.12 });
   let k = 0;
-  els.forEach((el) => { if (el.closest('.hero')) el.style.transitionDelay = (k++ * 0.08) + 's'; io.observe(el); });
+  els.forEach((el) => io.observe(el)); void k;
 }
 
 /**

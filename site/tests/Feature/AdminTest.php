@@ -109,7 +109,7 @@ class AdminTest extends TestCase
             ->assertSee('1'."\u{202F}".'027')->assertSee('Visiteurs uniques')->assertSee('Une personne est comptée une fois par jour, sans cookie.');
         $this->get('/admin/statistiques?jours=90')->assertOk()
             ->assertSee('Images converties par jour')->assertSee('Photos iPhone → JPG')->assertSee('PDF trop lourd')
-            ->assertSee('Tout dans un seul fichier')->assertSee('Visiteurs uniques par jour')->assertSee('Utilisateurs de l\'appli (par jour)')
+            ->assertSee('Tout dans un seul fichier')->assertSee('Visiteurs uniques par jour')->assertSee('Utilisateurs de l\'appli (par jour)', false)
             ->assertSee('1.1.0')->assertSee('France')->assertSee('v1.0.0');
         $this->get('/admin/messages')->assertOk()->assertSee('Une idée')->assertDontSee('<script>x</script>', false);
         $this->get('/admin/bugs')->assertOk()->assertSee('La photo &lt;b&gt;bloque&lt;/b&gt;', false)->assertDontSee('Une PR');

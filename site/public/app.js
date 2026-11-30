@@ -458,6 +458,7 @@ function refreshTotals() {
   // liste
   const pdfs = items.filter((i) => i.pdf).length;
   $('#listHead').hidden = !items.length;
+  $('#app').classList.toggle('vide', !items.length); // pas encore de photo : la colonne Résultat / Télécharger est masquée sur téléphone
   $('#listCount').textContent = pdfs === items.length ? `${items.length} PDF` : pdfs ? `${items.length} fichiers` : `${items.length} photo${items.length > 1 ? 's' : ''}`;
   $('#clearAll').hidden = !items.length;
   // carte « Résultat »

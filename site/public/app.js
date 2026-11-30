@@ -189,7 +189,16 @@ async function decodedSource(item) {
 // ---------- File d'attente ----------
 const items = [];
 // Image retirée : sa conversion en cours est ignorée et ses aperçus sont libérés.
-function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
+function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl, it.prevUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
+// Aperçu d'un PDF : la page 1 seulement, rendue au premier survol, puis gardée (et montrée en miniature dans sa ligne).
+function pdfPreview(it) {
+  it.prev ||= loadLib('./pdf-raster.js').then((lib) => lib.firstPage(it.file, 640)).then((r) => {
+    it.prevUrl = URL.createObjectURL(r.blob); it.prevPages = r.pages;
+    if (items.includes(it)) renderItem(it);
+    return it.prevUrl;
+  }).catch(() => { it.prevFail = true; return null; }); // protégé ou illisible : on garde l'étiquette « PDF »
+  return it.prev;
+}
 let seq = 0, gen = 0;
 const queue = [];
 let running = 0;
@@ -444,19 +453,29 @@ function cancelHome() { pendingHome = []; closeAsk(); }
 // Survol d'une miniature de la liste : la photo en grand, juste à côté
 function initPeek() {
   const peek = document.createElement('div'); peek.className = 'peek'; peek.hidden = true;
-  peek.innerHTML = '<img alt="">'; document.body.appendChild(peek);
-  const img = peek.querySelector('img');
-  $('#files').addEventListener('mouseover', (e) => {
+  peek.innerHTML = '<img alt=""><small></small>'; document.body.appendChild(peek);
+  const img = peek.querySelector('img'), cap = peek.querySelector('small');
+  let over = null;
+  $('#files').addEventListener('mouseover', async (e) => {
     const t = e.target.closest('.thumb'); if (!t) return;
-    const src = (t.tagName === 'IMG' ? t.src : t.querySelector('img')?.src) || (getComputedStyle(t).backgroundImage.match(/url\("?(.*?)"?\)/) || [])[1];
+    over = t;
+    const it = t.dataset.pdf ? items.find((i) => i.id === +t.dataset.pdf) : null;
+    let src = (t.tagName === 'IMG' ? t.src : t.querySelector('img')?.src) || (getComputedStyle(t).backgroundImage.match(/url\("?(.*?)"?\)/) || [])[1];
+    if (it) {
+      if (it.prevFail || it.status === 'err') return;
+      src = it.prevUrl || await pdfPreview(it);
+      if (!src || over !== t && !document.querySelector(`#f${it.id} .thumb:hover`)) return; // la souris est partie entre-temps
+    }
     if (!src) return;
     img.src = src;
-    const r = t.getBoundingClientRect();
+    cap.textContent = it?.prevPages ? `1 / ${pagesTxt(it.prevPages)}` : '';
+    cap.hidden = !cap.textContent;
+    const r = (document.querySelector(`#f${it?.id} .thumb`) || t).getBoundingClientRect();
     peek.style.left = Math.min(innerWidth - 340, r.right + 12) + 'px';
     peek.style.top = Math.max(70, Math.min(innerHeight - 300, r.top - 110)) + 'px';
     peek.hidden = false;
   });
-  $('#files').addEventListener('mouseout', (e) => { if (e.target.closest('.thumb')) peek.hidden = true; });
+  $('#files').addEventListener('mouseout', (e) => { if (e.target.closest('.thumb')) { over = null; peek.hidden = true; } });
   addEventListener('scroll', () => (peek.hidden = true), { passive: true });
 }
 /** Plus aucune photo : on revient à l'accueil de départ (schéma animé), en haut de la page. */
@@ -489,8 +508,6 @@ function renderIntents() {
   const heicOnly = cur.id === 'iphone' && !isTouch;
   const both = cur.id === 'pdf' || cur.id === 'other'; // photos et PDF acceptés
   $('#pick').accept = pdfIn ? '.pdf,application/pdf' : heicOnly ? '.heic,.heif,image/heic,image/heif' : both ? 'image/*,.heic,.heif,.pdf,application/pdf' : 'image/*,.heic,.heif';
-  $('#gpsNote').textContent = pdfIn ? 'Les infos cachées sont effacées' : 'Le lieu de la photo est effacé';
-  $('#proofTitle').textContent = pdfIn ? '0 fichier envoyé sur internet' : '0 photo envoyée sur internet';
   const sizes = mergeCase ? MERGE_SIZES : pdfIn ? PDF_SIZES : SIZES, curSize = mergeCase ? S.mergeSize : S.size;
   $('#sizes').innerHTML = sizes.map((s) => `<button type="button" role="radio" aria-checked="${curSize === s.v}" data-size="${s.v}">${s.label}</button>`).join('');
   $('#sizeHint').textContent = pdfIn ? 'Un site refuse ton PDF parce qu’il est « trop lourd » ? Choisis la limite qu’il indique.' : 'Un site refuse ta photo parce qu’elle est « trop lourde » ? Prends 1 Mo ou 500 Ko.';
@@ -593,7 +610,9 @@ function pdfItemHtml(it) {
   else if (it.status === 'off') { etat = pill('off', 'Pas pour ce choix'); why = 'C’est un PDF : choisis « PDF trop lourd » ou « Fusionner en un PDF ».'; }
   else etat = pill('en', 'en attente');
   if (it.status === 'run' && role !== 'slim') poids = `PDF · ${esc(fmtSize(it.file.size))} · <span class="prog">${esc(it.progress || 'Lecture…')}</span><span class="bar" role="progressbar" aria-label="Lecture en cours"><i></i></span>`;
-  const thumb = it.status === 'done' && it.out.parts && it.afterUrl ? `<img class="thumb" src="${it.afterUrl}" alt="" loading="lazy">` : '<span class="thumb pdf-thumb" aria-hidden="true">PDF</span>';
+  const thumb = it.status === 'done' && it.out.parts && it.afterUrl ? `<img class="thumb" src="${it.afterUrl}" alt="" loading="lazy" data-pdf="${it.id}">`
+    : it.prevUrl && it.status !== 'err' ? `<img class="thumb" src="${it.prevUrl}" alt="" data-pdf="${it.id}">`
+    : `<span class="thumb pdf-thumb" aria-hidden="true" data-pdf="${it.id}">PDF</span>`;
   return rowHtml(it, thumb, poids, etat, acts + moveBtns(it) + delBtn(it), why);
 }
 function itemHtml(it) {
@@ -669,24 +688,33 @@ function refreshTotals() {
   const gain = before ? Math.round((1 - after / before) * 100) : 0;
   // fusion : le nombre de pages et le poids réel du PDF final (fabriqué dès que tout est prêt)
   const pages = done.reduce((s, i) => s + (i.pdf ? i.out.pages : 1), 0);
-  const ready = done.length && done.length === todo;
+  // « Fusionner » avec un seul fichier : rien à fusionner, on propose plutôt d'ajouter un 2e fichier (ou d'alléger ce PDF)
+  const lone = S.intent === 'pdf' && all === 1;
+  const ready = done.length && done.length === todo && !lone;
   if (merge && ready) scheduleMerge(done);
+  $('#mergeNeed').hidden = !lone;
+  $('#justSlim').hidden = !(lone && items.some((i) => i.pdf && fits(i)));
+  // PDF dans la liste : « fichier » plutôt que « photo »
+  const anyPdf = pin || pdfs > 0;
+  $('#gpsNote').textContent = pin || (pdfs && pdfs === items.length) ? 'Les infos cachées sont effacées' : 'Le lieu de la photo est effacé';
+  $('#proofTitle').textContent = anyPdf ? '0 fichier envoyé sur internet' : '0 photo envoyée sur internet';
   const m = merge && merged?.key === mergeKey(done) ? merged : null;
   const final = m?.blob ? m.blob.size : after;
-  $('#resGain').textContent = !done.length ? '—' : merge ? pagesTxt(m?.pages || pages) : gain >= 0 ? `−${gain} %` : `+${-gain} %`;
-  $('#resSaved').textContent = !done.length ? '' : merge ? (m?.blob ? fmtSize(final) + (m.reached === false ? ` · pas sous ${S.mergeSize} Mo` : '') : ready ? (m?.progress || 'Création…') : '')
+  $('#resGain').textContent = !done.length || lone ? '—' : merge ? pagesTxt(m?.pages || pages) : gain >= 0 ? `−${gain} %` : `+${-gain} %`;
+  $('#resSaved').textContent = !done.length || lone ? '' : merge ? (m?.blob ? fmtSize(final) + (m.reached === false ? ` · pas sous ${S.mergeSize} Mo` : '') : ready ? (m?.progress || 'Création…') : '')
     : before > after ? `${fmtSize(before - after)} gagnés` : 'déjà très légères';
-  $('#resBar').style.width = done.length ? Math.max(2, Math.min(100, (final / before) * 100)) + '%' : '0';
-  $('#resBefore').textContent = done.length ? fmtSize(before) : '—';
-  $('#resAfter').textContent = done.length && (!merge || m?.blob) ? fmtSize(final) : '—';
+  $('#resBar').style.width = done.length && !lone ? Math.max(2, Math.min(100, (final / before) * 100)) + '%' : '0';
+  $('#resBefore').textContent = done.length && !lone ? fmtSize(before) : '—';
+  $('#resAfter').textContent = done.length && !lone && (!merge || m?.blob) ? fmtSize(final) : '—';
   $('#resReadyLbl').textContent = pin || (pdfs && pdfs === items.length) ? 'PDF prêts' : pdfs ? 'Fichiers prêts' : 'Photos prêtes';
   $('#resReady').textContent = all ? `${done.length} sur ${all}` : '—';
   // bouton « Tout télécharger » (et ses options, juste au-dessus)
   if (!busy) {
     const btn = $('#dlGo');
-    btn.disabled = !done.length || done.length !== todo || (merge && !m?.blob);
+    btn.disabled = !done.length || done.length !== todo || lone || (merge && !m?.blob);
     renderDialog();
-    if (merge && ready && !m?.blob) btn.textContent = m?.progress || 'Création du PDF…';
+    if (lone) btn.textContent = 'Tout télécharger';
+    else if (merge && ready && !m?.blob) btn.textContent = m?.progress || 'Création du PDF…';
     else if (done.length < todo) btn.textContent = `${pin ? 'Compression' : 'Conversion'} en cours… ${done.length} sur ${todo}`;
     else if (!done.length) btn.textContent = 'Tout télécharger';
   }
@@ -912,6 +940,7 @@ function bind() {
 
   $('#pick').onchange = (e) => { intake([...e.target.files].map((file) => ({ file, dir: '' }))); e.target.value = ''; };
   $('#askCancel').onclick = cancelHome;
+  $('#justSlim').onclick = () => openCase('pdfsmall');
 
   // Glisser-déposer : un grand voile sur toute la page montre que le site « attrape » les photos.
   const drop = $('#drop'), veil = $('#dragVeil');

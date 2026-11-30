@@ -107,3 +107,23 @@ export async function pdfPages(file, { encode, onProgress = () => {} }) {
     pdf.destroy();
   }
 }
+
+/** Aperçu (survol d'une ligne) : seulement la page 1, environ « width » px de large. Retourne { blob, pages }. */
+export async function firstPage(file, width = 640) {
+  const m = await pdfjs();
+  let pdf;
+  try { pdf = await m.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise; }
+  catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+  try {
+    const page = await pdf.getPage(1);
+    try {
+      const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      return { blob: await toBlob(c, 'image/jpeg', 0.8), pages: pdf.numPages };
+    } finally { page.cleanup(); }
+  } finally { pdf.destroy(); }
+}

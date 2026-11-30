@@ -96,6 +96,8 @@ jobs:
             has "$p" "$r" "x-content-type-options: nosniff"; once "$p" "$r" "content-security-policy"; once "$p" "$r" "cache-control"
           done
           r=$(get /app.js); has /app.js "$r" "content-type: application/javascript"; has /app.js "$r" "content-encoding: gzip"
+          r=$(get /favicon.ico); has favicon "$r" "http/1.1 200"; has favicon "$r" "content-type: image/"
+          size=$(curl -s http://localhost:8080/favicon.ico | wc -c); [ "$size" -gt 1000 ] || { echo "::error::favicon.ico vide ($size octets)"; fail=1; }
           r=$(get /icon.svg); has /icon.svg "$r" "http/1.1 200"; has /icon.svg "$r" "cache-control: public, max-age=86400"
           r=$(get /manifest.webmanifest); has manifeste "$r" "content-type: application/manifest+json"; has manifeste "$r" "cache-control: no-cache"
           r=$(get /nexiste-pas.js); has "script manquant" "$r" "http/1.1 404"; has "script manquant" "$r" "cache-control: no-store"

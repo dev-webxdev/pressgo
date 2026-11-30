@@ -39,7 +39,7 @@ Une adresse inconnue ramène au convertisseur, comme avant.
 
 | Dossier / fichier | Rôle |
 |---|---|
-| `public/` | Les fichiers du convertisseur, servis directement par nginx : `app.js`, `style.css`, `worker.js`, `convert-core.js`, `exif.js`, `zip.js`, `pdf*.js`, `store.js`, `stats.js`, `theme.js`, `common.js`, `contact.js`, `heic2any.min.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `vendor/` (pdf-lib, pdf.js) |
+| `public/` | Les fichiers du convertisseur, servis directement par nginx : `favicon.ico` (icône de l'app Windows, demandée par Coolify et les navigateurs), `app.js`, `style.css`, `worker.js`, `convert-core.js`, `exif.js`, `zip.js`, `pdf*.js`, `store.js`, `stats.js`, `theme.js`, `common.js`, `contact.js`, `heic2any.min.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `vendor/` (pdf-lib, pdf.js) |
 | `resources/pages/` | `index.html` et `contact.html`, en HTML simple. Le site y ajoute le contenu de l'admin entre les repères `<!-- contenu:… -->` |
 | `resources/views/site/` | Les morceaux ajoutés par le site : bandeau, titre, FAQ |
 | `resources/views/admin/` | L'espace admin |

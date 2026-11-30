@@ -21,9 +21,13 @@ function hit(path, title, event = true) {
 
 /** Au chargement : « visite du site » ou « lancement de l'app », une fois par jour au plus. */
 export async function countOpen() {
-  const today = new Date().toISOString().slice(0, 10);
+  // jour de la personne (heure locale) : avec l'heure UTC, une visite à minuit et demi puis à 1 h 30 (heure de Paris) comptait 2 fois
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (get(DAY) === today) return;
   set(DAY, today);
+  // stockage bloqué : on ne peut pas se souvenir du jour, donc on ne compte pas (sinon chaque page ouverte compterait)
+  if (get(DAY) !== today) return;
   if (!APP) return hit('/site', 'Visite du site', false);
   let v = '?';
   try { v = await window.__TAURI__.app.getVersion(); } catch { /* version inconnue */ }

@@ -8,10 +8,12 @@
 ## Ce que fait PressGo
 - **Mes photos iPhone ne s'ouvrent pas** → elles deviennent des JPG, qui s'ouvrent partout.
 - **Ma photo est trop lourde** → elle passe sous 500 Ko, 1, 2 ou 5 Mo, sans l'abîmer.
+- **Mon PDF est trop lourd** → il passe sous 1, 2, 5 ou 10 Mo. « Garder le texte » allège seulement les photos à l'intérieur ;
+  « Compression maximale » transforme chaque page en image (le plus léger, mais le texte n'est plus sélectionnable).
 - **Je veux un seul PDF** → plusieurs photos ou scans réunis, dans l'ordre choisi.
 - **Changer le format** → JPG, PNG, WebP, AVIF.
 
-Tout se passe **sur ton ordinateur** : tes photos ne quittent jamais ton appareil.
+Tout se passe **sur ton ordinateur** : tes photos et tes PDF ne quittent jamais ton appareil.
 Le lieu (GPS) est retiré automatiquement. Glisse un dossier entier, compare avant/après,
 télécharge tout dans un seul fichier ou image par image.
 
@@ -42,7 +44,7 @@ La clé de signature est sur le PC (`%USERPROFILE%\.tauri\pressgo.key`) et dans 
 
 ## Statistiques
 Comptage anonyme avec [GoatCounter](https://www.goatcounter.com) (sans cookie, comme MediaManager) : visites du site,
-lancements de l'app, nombre d'images converties par choix. Jamais une photo, un nom ou une adresse.
+lancements de l'app, nombre d'images converties ou de PDF allégés par choix. Jamais une photo, un PDF, un nom ou une adresse.
 Chacun peut le couper dans la FAQ (« Est-ce que PressGo compte quelque chose ? »).
 Tableau de bord : la page **`/statistiques.html`** du site (clé d'accès GoatCounter « Read statistics »),
 ou directement [pressgo.goatcounter.com](https://pressgo.goatcounter.com).
@@ -50,6 +52,8 @@ ou directement [pressgo.goatcounter.com](https://pressgo.goatcounter.com).
 ## Licence
 Le code est public pour que chacun puisse vérifier ce que fait l'application. Voir [LICENSE](LICENSE).
 Le décodeur des photos iPhone, [heic2any](https://github.com/alexcorvi/heic2any), est sous licence MIT.
+Pour les PDF : [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT) et [pdf.js](https://github.com/mozilla/pdf.js) de Mozilla (Apache-2.0),
+hébergés avec le site dans `site/vendor/` (licences à côté).
 
 ---
 <p align="center">Un outil <a href="https://webxdev.cloud">webXdev</a></p>

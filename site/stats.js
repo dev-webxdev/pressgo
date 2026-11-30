@@ -1,6 +1,6 @@
 // Comptage anonyme (GoatCounter, sans cookie), comme MediaManager. Seulement des chiffres :
 //   - une visite du site ou un lancement de l'app (une fois par jour au plus) ;
-//   - le nombre d'images converties et téléchargées, par choix (iPhone, alléger, PDF, format).
+//   - le nombre d'images converties et téléchargées, par choix (iPhone, alléger, PDF trop lourd, PDF, format).
 // Jamais une photo, un nom de fichier, une adresse ou un identifiant. Désactivable dans la FAQ.
 const GC = 'https://pressgo.goatcounter.com/count';
 const OFF = 'wx-nocount';

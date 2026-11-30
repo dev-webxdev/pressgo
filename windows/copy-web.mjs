@@ -13,4 +13,6 @@ const keep = /\.(html|js|css|svg|webmanifest)$/;
 const skip = new Set(['sw.js', 'statistiques.html', 'statistiques.js']);
 const files = readdirSync(src).filter((f) => keep.test(f) && !skip.has(f));
 for (const f of files) cpSync(join(src, f), join(dist, f));
-console.log(`PressGo : ${files.length} fichiers copiés dans dist/`);
+// Bibliothèques PDF (pdf-lib, pdf.js) et leurs licences, chargées par « Mon PDF est trop lourd ».
+cpSync(join(src, 'vendor'), join(dist, 'vendor'), { recursive: true });
+console.log(`PressGo : ${files.length} fichiers + vendor/ copiés dans dist/`);

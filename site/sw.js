@@ -1,6 +1,8 @@
 // Service worker : la page marche hors ligne (pas utilisé dans l'app Windows).
-const VERSION = 'wx-convert-v15';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js', 'common.js'];
+const VERSION = 'wx-convert-v16';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js', 'common.js', 'pdf-slim.js', 'pdf-slim-worker.js', 'pdf-raster.js'];
+// Les bibliothèques PDF (vendor/, ~2,3 Mo) ne sont pas préchargées : elles sont mises en cache la première fois
+// qu'on allège un PDF, comme le décodeur HEIC. La première visite reste légère.
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -15,7 +17,7 @@ self.addEventListener('fetch', (e) => {
 
   if (e.request.method !== 'GET') return;
 
-  // Fichiers du site (dont le décodeur HEIC, mis en cache au premier usage) : d'abord le cache (rapide, hors ligne), mise à jour en arrière-plan.
+  // Fichiers du site (dont le décodeur HEIC et les bibliothèques PDF, mis en cache au premier usage) : d'abord le cache (rapide, hors ligne), mise à jour en arrière-plan.
   if (url.origin === location.origin) {
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);

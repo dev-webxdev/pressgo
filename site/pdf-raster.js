@@ -1,0 +1,72 @@
+// « Compression maximale » : chaque page devient une image JPG, puis on refait un PDF (avec pdf.js de Mozilla).
+// Le texte n'est plus sélectionnable, mais un scan très lourd devient tout petit.
+// pdf.js lit le PDF dans son propre worker ; le dessin des pages se fait par petits morceaux : la page reste fluide.
+import { buildPdf } from './pdf.js';
+import { toBlob } from './convert-core.js';
+
+const LIB = './vendor/pdfjs.min.js', WORKER = './vendor/pdfjs.worker.min.js'; // pdfjs-dist 4.10.38 (Apache-2.0), hébergé ici
+// Réglages essayés du plus beau au plus léger : [points par pouce, qualité JPG].
+const LEVELS = [[150, 0.8], [150, 0.68], [130, 0.6], [110, 0.52], [96, 0.45], [85, 0.38], [72, 0.3]];
+const MAX_PIXELS = 16e6; // limite des navigateurs (iPhone) pour une seule image
+
+const fail = (code) => Object.assign(new Error(code), { code });
+let lib;
+function pdfjs() {
+  lib ||= import(LIB).then((m) => { m.GlobalWorkerOptions.workerSrc = new URL(WORKER, import.meta.url).href; return m; })
+    .catch(() => { lib = null; throw fail('offline'); });
+  return lib;
+}
+
+/** file : le PDF. Retourne { blob, pages, reached }. onProgress({ step: 'page', k, n, pass }). */
+export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
+  const m = await pdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  let pdf;
+  try { pdf = await m.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; }
+  catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+  try {
+    // PDF verrouillé (même sans mot de passe à l'ouverture) : on ne le modifie pas.
+    if (await pdf.getPermissions().catch(() => null)) throw fail('locked');
+    const n = pdf.numPages;
+    let pass = 0;
+    const attempt = async (li) => {
+      pass++;
+      const [dpi, q] = LEVELS[li];
+      const pages = [];
+      for (let i = 1; i <= n; i++) {
+        onProgress({ step: 'page', k: i, n, pass });
+        const page = await pdf.getPage(i);
+        try {
+          const size = page.getViewport({ scale: 1 }); // taille de la page en points (rotation comprise)
+          const scale = Math.min(dpi / 72, Math.sqrt(MAX_PIXELS / (size.width * size.height)));
+          const vp = page.getViewport({ scale });
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+          const g = c.getContext('2d');
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: g, viewport: vp, intent: 'print' }).promise;
+          pages.push({ jpeg: await toBlob(c, 'image/jpeg', q), w: c.width, h: c.height, pageW: size.width, pageH: size.height });
+          c.width = c.height = 0; // libère la mémoire tout de suite
+        } finally { page.cleanup(); }
+      }
+      return buildPdf(pages);
+    };
+
+    const first = await attempt(0);
+    if (first.size <= maxBytes) return { blob: first, pages: n, reached: true };
+    const last = LEVELS.length - 1;
+    const low = await attempt(last);
+    if (low.size > maxBytes) return { blob: low, pages: n, reached: false };
+    let lo = 0, hi = last, best = low;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      const b = await attempt(mid);
+      if (b.size <= maxBytes) { hi = mid; best = b; } else lo = mid;
+    }
+    return { blob: best, pages: n, reached: true };
+  } catch (e) {
+    throw e?.code ? e : fail('broken');
+  } finally {
+    pdf.destroy();
+  }
+}

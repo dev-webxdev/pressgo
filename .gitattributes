@@ -1,0 +1,2 @@
+# Bibliothèques tierces : gardées octet pour octet (pas de conversion des fins de ligne)
+site/vendor/** -text

@@ -113,5 +113,29 @@ export function initFlux({ onPick, onDropClick }) {
     visible(on) { shown = on; auto(); },
     /** Photos déposées sur l'accueil : la boîte du centre propose les choix, l'animation s'arrête. */
     ask(on) { hold = on; $('#fluxCentre').classList.toggle('asking', on); auto(); },
+    /**
+     * Fiches de droite : les vraies photos déposées ([{ name, url, label }], 3 au plus, la 1re devant),
+     * ou null pour revenir à l'exemple animé.
+     */
+    preview(list) {
+      const sheets = [...out.querySelectorAll('.sheet')]; // dans la page : s1 (derrière), s2, s3 (devant)
+      sheets.forEach((sh) => {
+        sh.style.display = ''; sh.classList.remove('vraie');
+        const ph = sh.querySelector('.ph'); ph.style.backgroundImage = ''; ph.textContent = '';
+        const sm = sh.querySelector('small'); if (sm) sm.textContent = '✓ prête';
+      });
+      if (!list || !list.length) { const k = Math.max(0, cur); cur = -1; choisir(k); return; }
+      clearTimeout(outTimer);
+      const ordre = [2, 1, 0]; // 1re photo sur la fiche de devant
+      sheets.forEach((sh, k) => { if (!ordre.slice(0, list.length).includes(k)) sh.style.display = 'none'; });
+      list.slice(0, 3).forEach((f, i) => {
+        const sh = sheets[ordre[i]]; sh.classList.add('vraie');
+        sh.querySelector('b').textContent = f.name;
+        const ph = sh.querySelector('.ph');
+        if (f.url) ph.style.backgroundImage = `url("${f.url}")`; else ph.textContent = f.label || '';
+        const sm = sh.querySelector('small'); if (sm) sm.textContent = 'à préparer';
+      });
+      out.classList.add('on');
+    },
   };
 }

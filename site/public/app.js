@@ -353,9 +353,15 @@ function askHome() {
   $('#askList').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => chooseHome(b.dataset.ask); });
   $('#homeAsk').hidden = false;
   flux.show(conseil); flux.ask(true);
+  // à droite, les vraies photos remplacent l'exemple (HEIC et PDF : une étiquette)
+  flux.preview(files.slice(0, 3).map((f) => {
+    if (isPdf(f) || isHeic(f)) return { name: f.name, label: isPdf(f) ? 'PDF' : 'HEIC' };
+    const u = URL.createObjectURL(f); thumbUrls.push(u);
+    return { name: f.name, url: u };
+  }));
   $('#fluxCentre').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 }
-function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = []; }
+function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); flux.preview(null); thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = []; }
 function chooseHome(id) {
   const list = pendingHome.splice(0);
   closeAsk();

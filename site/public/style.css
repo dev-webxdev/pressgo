@@ -157,6 +157,9 @@ kbd{font:500 11px var(--font);border:1px solid var(--line);border-bottom-width:2
 .sheet .ln.short{width:60%}
 .sheet b{display:block;color:var(--txt);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet small{display:block;color:var(--ok);font-weight:600;margin-top:4px}
+/* fiches avec les vraies photos déposées sur l'accueil */
+.sheet.vraie .ph{background-color:var(--bg2);background-size:cover;background-position:center;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--txt2)}
+.sheet.vraie small{color:var(--acc)}
 .s1{left:0;top:30px}.s2{left:30px;top:15px}.s3{left:60px;top:0}
 .out.on .s1{opacity:1;transform:rotate(-8deg)}
 .out.on .s2{opacity:1;transform:rotate(-3deg);transition-delay:.12s}

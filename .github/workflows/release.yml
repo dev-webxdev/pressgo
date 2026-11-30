@@ -72,6 +72,10 @@ jobs:
           $v = "${{ steps.v.outputs.tag }}".TrimStart("v")
           $env:PG_SETUP = (Resolve-Path "windows/src-tauri/target/release/bundle/nsis/PressGo_${v}_x64-setup.exe").Path
           $env:PG_VERSION = $v
+          # petit installateur officiel de WebView2 (Microsoft), intégré pour les PC où il manque
+          curl.exe -fsSL --retry 3 -o webview2-setup.exe "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+          if ($LASTEXITCODE -ne 0 -or (Get-Item webview2-setup.exe).Length -lt 100000) { throw "Téléchargement de WebView2 échoué" }
+          $env:PG_WEBVIEW2 = (Resolve-Path webview2-setup.exe).Path
           $env:CARGO_TARGET_DIR = (Resolve-Path "windows/src-tauri/target").Path
           cargo build --release --manifest-path windows/installer/src-tauri/Cargo.toml
           if ($LASTEXITCODE -ne 0) { throw "Compilation de l'installateur échouée" }

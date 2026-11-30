@@ -3,6 +3,8 @@
 // Le même exécutable, copié à côté de l'appli, sert aussi de désinstalleur (Paramètres → Applications).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod webview2;
+
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -209,6 +211,10 @@ fn launch() -> Result<(), String> {
 }
 
 fn main() {
+    // WebView2 manquant : on l'installe d'abord (sinon la fenêtre ne pourrait pas s'ouvrir)
+    if !webview2::ensure() {
+        return;
+    }
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![info, install, uninstall, launch])
         .build(tauri::generate_context!())

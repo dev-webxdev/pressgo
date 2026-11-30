@@ -1,0 +1,115 @@
+# Vérifie le site (dossier site/, appli Laravel) à chaque demande de fusion et à chaque envoi sur main :
+#   - tests PHPUnit ;
+#   - image Docker (celle de Coolify) construite et lancée : pages, fichiers, en-têtes de sécurité et cache.
+# Ne publie rien et ne touche pas à l'app Windows (voir release.yml).
+name: Site (tests)
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'windows/copy-web.mjs'
+      - '.github/workflows/site-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'windows/copy-web.mjs'
+      - '.github/workflows/site-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlite3, pdo_sqlite
+          coverage: none
+      - name: Vérifier composer.json et composer.lock
+        run: composer validate --no-check-publish
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Préparer le .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Tests
+        run: php artisan test
+      - name: L'app Windows embarque toujours les pages et les scripts du site
+        working-directory: .
+        run: |
+          node windows/copy-web.mjs
+          for f in index.html contact.html app.js common.js contact.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js vendor/pdfjs.min.js vendor/pdf-lib.min.js; do
+            test -f "windows/dist/$f" || { echo "::error::windows/dist/$f manquant"; exit 1; }
+          done
+          for f in sw.js index.php statistiques.html; do
+            test ! -e "windows/dist/$f" || { echo "::error::windows/dist/$f ne doit pas être dans l'app"; exit 1; }
+          done
+
+  image:
+    name: Image Docker (Coolify)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t pressgo-site site
+      - name: Lancer le site
+        run: |
+          docker run -d --name site -p 8080:8080 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=production -e APP_DEBUG=false \
+            -e APP_URL=http://localhost:8080 pressgo-site
+          for i in $(seq 1 60); do
+            curl -fs -o /dev/null http://localhost:8080/healthcheck && exit 0
+            sleep 1
+          done
+          docker logs site; exit 1
+      - name: Vérifier pages, fichiers et en-têtes
+        run: |
+          set -u
+          fail=0
+          # en-têtes de la réponse (en minuscules), puis vérifications
+          get() { curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' "http://localhost:8080$1" | tr -d '\r' | tr 'A-Z' 'a-z'; }
+          has() { echo "$2" | grep -qF -- "$3" || { echo "::error::$1 : « $3 » manquant"; echo "$2"; fail=1; }; }
+          once() { n=$(echo "$2" | grep -c "^$3:" || true); [ "$n" = 1 ] || { echo "::error::$1 : en-tête $3 présent $n fois"; echo "$2"; fail=1; }; }
+          csp="content-security-policy: default-src 'self'; script-src 'self' 'unsafe-eval' blob:"
+
+          for p in / /index.html /contact.html; do
+            r=$(get "$p"); has "$p" "$r" "http/1.1 200"; has "$p" "$r" "$csp"; has "$p" "$r" "cache-control: no-cache"
+            has "$p" "$r" "x-content-type-options: nosniff"; has "$p" "$r" "referrer-policy: no-referrer"
+            has "$p" "$r" "strict-transport-security: max-age=31536000"; once "$p" "$r" "content-security-policy"
+          done
+          for p in /app.js /style.css /sw.js /heic2any.min.js /vendor/pdfjs.min.js /vendor/pdfjs.worker.min.js; do
+            r=$(get "$p"); has "$p" "$r" "http/1.1 200"; has "$p" "$r" "$csp"; has "$p" "$r" "cache-control: no-cache"
+            has "$p" "$r" "x-content-type-options: nosniff"; once "$p" "$r" "content-security-policy"; once "$p" "$r" "cache-control"
+          done
+          r=$(get /app.js); has /app.js "$r" "content-type: application/javascript"; has /app.js "$r" "content-encoding: gzip"
+          r=$(get /favicon.ico); has favicon "$r" "http/1.1 200"; has favicon "$r" "content-type: image/"
+          size=$(curl -s http://localhost:8080/favicon.ico | wc -c); [ "$size" -gt 1000 ] || { echo "::error::favicon.ico vide ($size octets)"; fail=1; }
+          r=$(get /icon.svg); has /icon.svg "$r" "http/1.1 200"; has /icon.svg "$r" "cache-control: public, max-age=86400"
+          r=$(get /manifest.webmanifest); has manifeste "$r" "content-type: application/manifest+json"; has manifeste "$r" "cache-control: no-cache"
+          r=$(get /nexiste-pas.js); has "script manquant" "$r" "http/1.1 404"; has "script manquant" "$r" "cache-control: no-store"
+          r=$(get /statistiques.html); has statistiques "$r" "http/1.1 301"; has statistiques "$r" "location: /admin/statistiques"
+          r=$(get /.env); echo "$r" | grep -q "http/1.1 \(403\|404\)" || { echo "::error::.env ne doit pas être servi"; fail=1; }
+          curl -s http://localhost:8080/ | grep -q 'Que veux-tu faire avec tes photos' || { echo "::error::accueil sans son titre"; fail=1; }
+
+          # base de données (comme la commande de Coolify après la mise en ligne), puis l'espace admin
+          docker exec site php artisan migrate --force
+          r=$(get /admin/connexion); has admin "$r" "http/1.1 200"; has admin "$r" "content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline'"
+          r=$(get /admin); has admin "$r" "http/1.1 302"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Accept: application/json' -d 'type=idea&message=Test+depuis+la+CI&elapsed=10' http://localhost:8080/contact)
+          [ "$code" = 200 ] || { echo "::error::formulaire « Nous écrire » : réponse $code"; fail=1; }
+          [ "$fail" = 0 ] || { docker logs site | tail -50; exit 1; }
+          echo "Tout est bon."

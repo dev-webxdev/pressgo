@@ -1,83 +1,108 @@
 # PressGo · le site
 
-Tout se passe **dans le navigateur** : le serveur ne reçoit jamais une image.
-Le NAS sert seulement des fichiers statiques (environ 100 Ko, ~30 Ko compressés ; les bibliothèques PDF, ~2,3 Mo, ne sont chargées que si on allège un PDF).
+Le convertisseur se fait **entièrement dans le navigateur** : le serveur ne reçoit jamais une image ni un PDF.
+Le site est une petite appli **Laravel 13** (PHP 8.4) qui sert ces pages telles quelles, garde les messages
+de « Nous écrire » et ajoute un **espace admin**, le même que celui de MediaManager.
 
-## Ce que fait PressGo
+## Ce qu'il y a dedans
+
+| Partie | Adresse | Contenu |
+|---|---|---|
+| **Convertisseur** | `/` (et `/index.html`) | La page de toujours : 5 choix, conversion sur l'appareil, FAQ |
+| **Nous écrire** | `/contact.html` | Le formulaire : le message arrive dans l'admin (Messages) |
+| **Admin** | `/admin` | Tableau de bord, Statistiques, Messages, Bugs, Contenu du site |
+
+`/statistiques.html` (l'ancienne page publique) mène maintenant à `/admin/statistiques`.
+Une adresse inconnue ramène au convertisseur, comme avant.
+
+### Le convertisseur (rien n'a changé pour les visiteurs)
 - **5 cartes « Que veux-tu faire ? »** : photos iPhone → JPG, photo trop lourde, PDF trop lourd, un seul PDF, changer le format.
-  En mode iPhone, la fenêtre « Ouvrir » montre d'abord les photos HEIC (sur ordinateur).
 - Taille cible (500 Ko / 1 / 2 / 5 Mo) : la qualité est cherchée automatiquement, puis l'image est réduite si besoin.
-- **PDF trop lourd** : taille cible 1 / 2 / 5 / 10 Mo, le meilleur réglage qui passe est cherché automatiquement
-  (sinon : la version la plus légère possible, et on le dit). Deux méthodes :
-  - « Garder le texte » (`pdf-slim.js`, dans un worker) : texte et dessins intacts ; les photos JPEG (DCTDecode) et
-    RVB / gris 8 bits (FlateDecode) sont réduites selon leur taille affichée sur la page (200 ppp au plus), réencodées
-    en JPG et remplacées seulement si elles deviennent plus légères. CMJN, masques, JBIG2, JPX… ne sont pas touchés.
-    Infos cachées retirées (sauf le titre), objets inutiles supprimés, enregistrement en flux d'objets.
-  - « Compression maximale » (`pdf-raster.js`, pdf.js) : chaque page devient une image JPG (150 ppp au plus) ; le texte n'est plus sélectionnable.
-  - PDF protégé ou abîmé : message clair. Résultat pas plus léger : on garde l'original (« déjà optimisé »).
-  - Un PDF déposé dans un autre choix fait passer tout seul sur « Mon PDF est trop lourd ».
-- Conversion dans 2 à 4 workers en parallèle : la page reste fluide.
-- Photos redressées automatiquement, fond au choix pour les images transparentes.
-- Le lieu (GPS) et les infos cachées sont toujours retirés ; la date de prise de vue est gardée en option (JPG).
-- Téléchargement : « Tout dans un seul fichier » (ZIP fait maison) ou « Chaque image à part ».
-  Renommage facultatif : nom actuel, date de la photo, ou un nom + numéro.
-- PDF fait maison (une page A4 par image, ordre réglable).
-- Glisser-déposer avec voile plein écran, dossier entier, Ctrl+V pour coller une capture.
-- Une photo déjà dans la liste n'est pas ajoutée deux fois.
-- **Rien n'est perdu en actualisant** : les photos d'origine sont gardées dans le navigateur (IndexedDB) ;
-  elles reviennent toutes seules (moins de 2 h) ou sur demande (jusqu'à 7 jours). « Tout effacer » les retire.
-- Bouton « Réessayer » sur une image qui n'a pas pu être lue.
-- Thème Auto / Clair / Sombre (bouton en haut à droite), hors ligne.
-- **Deux versions seulement : le site et l'app Windows** (pas d'app iPhone ni Android).
-  L'app Windows (`../pressgo-windows`, Tauri) embarque le même code ; les fichiers vont directement dans « Téléchargements ».
-- Page **Nous écrire** (`contact.html`) : le message part par le service de contact webXdev (`contact.webxdev.cloud`),
-  avec un repli e-mail / copie si le service ne répond pas.
+- **PDF trop lourd** : « Garder le texte » (`pdf-slim.js`, dans un worker) ou « Compression maximale » (`pdf-raster.js`, pdf.js).
+- Conversion dans 2 à 4 workers, photos redressées, lieu (GPS) toujours retiré, date gardée en option.
+- Téléchargement en ZIP fait maison, image par image ou en PDF ; renommage facultatif.
+- **Rien n'est perdu en actualisant** (photos gardées dans le navigateur, IndexedDB), thème Auto / Clair / Sombre, hors ligne (`sw.js`).
+- L'app Windows (`../windows`, Tauri) embarque **les mêmes fichiers** (voir plus bas).
 
-## Fichiers
-| Fichier | Rôle |
+### L'espace admin (comme MediaManager)
+- **Connexion** `/admin/connexion` : un seul compte, « Rester connecté », 5 essais par minute (et 20 par heure pour une même adresse).
+- **Tableau de bord** : images converties, visites du site, lancements de l'app, téléchargements, messages et bugs à traiter.
+- **Statistiques** (7 / 30 / 90 jours, 1 an) : images par jour, par choix et par façon de les recevoir, site ou app,
+  visites par jour, parcours de l'app (téléchargements → installations → utilisateurs actifs), versions, pays,
+  téléchargements de l'installateur par jour et par version. « Remettre à zéro » sans rien effacer chez GoatCounter ni GitHub.
+- **Messages** : ceux de « Nous écrire » (site et app Windows), avec état (nouveau, en cours, réglé), note privée et « Répondre par e-mail ».
+- **Bugs** : les issues GitHub de `dev-webxdev/pressgo`.
+- **Contenu du site** : bandeau d'annonce, titre de l'accueil et questions fréquentes, sans toucher au code.
+  Tant que rien n'est changé, le site affiche le texte d'origine.
+
+## Comment c'est rangé
+
+| Dossier / fichier | Rôle |
 |---|---|
-| `index.html`, `style.css`, `app.js` | La page et sa logique |
-| `worker.js`, `convert-core.js` | Conversion (en arrière-plan) |
-| `exif.js`, `zip.js`, `pdf.js` | Date de la photo, ZIP et PDF faits maison |
-| `pdf-slim.js`, `pdf-slim-worker.js`, `pdf-raster.js` | PDF trop lourd : « Garder le texte » (worker) et « Compression maximale » |
-| `vendor/` | pdf-lib **1.17.1** (MIT) et pdfjs-dist **4.10.38** (Apache-2.0, version « legacy », plus compatible), avec leurs licences |
-| `store.js` | Garde les photos sur l'appareil (actualisation) |
-| `theme.js` | Thème clair / sombre |
-| `contact.html`, `contact.js` | Page « Nous écrire » |
-| `heic2any.min.js` | Décodeur des photos iPhone (heic2any 0.0.4, MIT), hébergé ici |
-| `sw.js`, `manifest.webmanifest`, `icon.svg` | Hors ligne, icône |
-| `nginx.conf`, `Dockerfile` | Déploiement (Coolify) |
+| `public/` | Les fichiers du convertisseur, servis directement par nginx : `favicon.ico` (icône de l'app Windows, demandée par Coolify et les navigateurs), `app.js`, `style.css`, `worker.js`, `convert-core.js`, `exif.js`, `zip.js`, `pdf*.js`, `store.js`, `stats.js`, `theme.js`, `common.js`, `contact.js`, `heic2any.min.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `vendor/` (pdf-lib, pdf.js) |
+| `resources/pages/` | `index.html` et `contact.html`, en HTML simple. Le site y ajoute le contenu de l'admin entre les repères `<!-- contenu:… -->` |
+| `resources/views/site/` | Les morceaux ajoutés par le site : bandeau, titre, FAQ |
+| `resources/views/admin/` | L'espace admin |
+| `app/Services/Stats.php` | Lecture de GoatCounter et des téléchargements GitHub (la clé reste sur le serveur) |
+| `app/Http/Middleware/` | `PageCache` (pages gardées en cache), `SecurityHeaders` (CSP et autres en-têtes) |
+| `docker/nginx/` | Réglages nginx de l'image : en-têtes et cache des fichiers, comme l'ancien `nginx.conf` |
+| `Dockerfile` | Image de mise en ligne (Coolify) |
 
-## Déployer sur Coolify
-**Dockerfile (conseillé)** : en-têtes de sécurité, cache et erreurs 404 réglés.
-Coolify → New Resource → le dépôt `dev-webxdev/pressgo` → Base Directory : **/site** → Build Pack : **Dockerfile**. L'image est `nginx:alpine` + `nginx.conf`.
-Le Dockerfile copie tous les `*.html *.js *.css *.svg`, le manifeste et le dossier `vendor/` : un nouveau fichier est pris en compte tout seul.
+**Où modifier quoi**
 
-## Tester en local
-Dans **ce dossier** (pas ton dossier personnel) :
+| Je veux changer… | Fichier |
+|---|---|
+| Un texte de la FAQ, le titre, le bandeau | Admin → **Contenu du site** (pas de code) |
+| Le reste de l'accueil | `resources/pages/index.html` |
+| La page « Nous écrire » | `resources/pages/contact.html` et `public/contact.js` |
+| Le style | `public/style.css` |
+
+> Après une modification de `public/`, change `VERSION` dans `public/sw.js` : les visiteurs reçoivent la nouvelle version hors ligne.
+
+## L'app Windows
+`../windows/copy-web.mjs` copie `public/*.js|css|svg|webmanifest`, `public/vendor/` et `resources/pages/*.html`
+dans l'app (sans `sw.js`). L'app affiche donc le texte d'origine (pas le bandeau ni le contenu changé dans l'admin).
+Depuis l'app, « Nous écrire » envoie à `https://pressgo.webxdev.cloud/contact` (le site accepte l'adresse interne de l'app, `tauri.localhost`).
+
+## Statistiques
+`public/stats.js` envoie des chiffres anonymes à GoatCounter (`pressgo.goatcounter.com`), sans cookie, en respectant
+« Ne pas me suivre » et le bouton de la FAQ : `/site`, `/installation/<version>`, `/app/<version>`,
+`/images/<choix>/<site|app>/<nombre>`, `/telechargement/<méthode>/<site|app>`. Jamais une photo, un nom ou une adresse.
+L'admin lit ces chiffres côté serveur avec une clé « Read statistics » (`GOATCOUNTER_TOKEN`), jamais envoyée au navigateur.
+Les téléchargements viennent de GitHub (fichiers `PressGo_Setup.exe` des versions publiées) ; le site note le total chaque jour
+(`php artisan stats:releve`, et à chaque visite de la page Statistiques) pour en tirer les téléchargements par jour.
+
+## Lancer en local
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate
+php artisan admin:creer
+php artisan serve --port=8770
 ```
-python -m http.server 8770 --bind 127.0.0.1
-```
-puis ouvre http://localhost:8770 (pas l'adresse `[::]` affichée par Python).
+Puis ouvre http://localhost:8770 (et http://localhost:8770/admin).
+Les tests : `php artisan test` (ils tournent aussi sur GitHub à chaque demande de fusion, avec l'image Docker).
 
-## À faire avant la mise en ligne
-- **Service de contact** : autoriser l'adresse de PressGo (ex. `https://pressgo.webxdev.cloud`) dans le CORS de `contact.webxdev.cloud`,
-  et accepter le champ `site: "PressGo"`. Sans ça, la page « Nous écrire » propose l'e-mail à la place.
-- Le décodeur HEIC est hébergé avec le site. Il a besoin de `'unsafe-eval'` dans la CSP (il crée du code à la volée).
-- Licence : le décodeur HEIC embarque libheif et libde265 (LGPL) ; le HEVC est couvert par des brevets → le décodeur natif (Safari) passe en premier.
-- Tester sur de vraies photos iPhone (HEIC) et vérifier que le décodeur marche avec la CSP (pas d'`unsafe-eval`).
-- Après chaque déploiement : changer `VERSION` dans `sw.js` pour forcer la mise à jour hors ligne.
+## Mise en ligne (Coolify)
+Coolify construit le **`Dockerfile`** de ce dossier (PHP 8.4 + nginx, image `serversideup/php:8.4-fpm-nginx`).
 
-## Bibliothèques PDF (`vendor/`)
-Versions figées, copiées depuis npm (seulement les fichiers utiles au navigateur) :
-- `pdf-lib.min.js` = `pdf-lib@1.17.1/dist/pdf-lib.esm.min.js` (ligne `sourceMappingURL` retirée), licence `LICENSE-pdf-lib.md`.
-- `pdfjs.min.js` et `pdfjs.worker.min.js` = `pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs` et `pdf.worker.min.mjs`, licence `LICENSE-pdfjs.txt`.
-  Renommés en `.js` pour que nginx, le Dockerfile et l'app Windows les servent comme les autres scripts.
-  La 4.10.38 garde le décodeur JPEG 2000 en JavaScript (les versions 5+ demandent des fichiers WebAssembly en plus).
-- Pas de `cmaps/` ni `standard_fonts/` : les polices non intégrées sont remplacées par celles du système
-  (rare ; un PDF asiatique sans polices intégrées peut mal s'afficher en « Compression maximale »).
-- Chargées à la demande, puis gardées hors ligne par `sw.js`. La CSP actuelle suffit (scripts et workers `'self'`).
+- **Base Directory** : `/site` · **Build Pack** : Dockerfile · **Port** : **8080** (avant : 80).
+- **Stockage persistant** : un volume sur **`/var/www/html/storage`** (la base SQLite `storage/app/database.sqlite`,
+  les sessions de l'admin et le cache y restent entre deux mises en ligne).
+- **Variables** :
 
-## App Windows
-Le code est dans `../windows`. Le bouton « Télécharger pour Windows » mène à la dernière version
-publiée sur GitHub (Releases) : rien à mettre dans ce dossier.
+| Variable | Valeur |
+|---|---|
+| `APP_KEY` | clé générée une fois : `php artisan key:generate --show` |
+| `APP_ENV` / `APP_DEBUG` | `production` / `false` |
+| `APP_URL` | `https://pressgo.webxdev.cloud` |
+| `GOATCOUNTER_TOKEN` | clé API GoatCounter avec la permission « Read statistics » |
+| `GITHUB_TOKEN` | facultatif : relève la limite de GitHub (60 demandes par heure sans clé) |
+| `TRUSTED_PROXIES` | adresses du relais (Coolify / Cloudflare), ou `*` si le site n'est joignable qu'à travers lui |
+| `SESSION_SECURE_COOKIE` | `true` (site en https) |
+| `DB_DATABASE` | facultatif : `/var/www/html/storage/app/database.sqlite` par défaut |
+
+- **Commande après la mise en ligne** : `php artisan migrate --force`.
+- **Compte admin** (une fois) : dans le terminal Coolify de l'appli, `php artisan admin:creer`.
+- **Relevé quotidien** (facultatif) : une tâche planifiée Coolify `php artisan schedule:run` chaque minute
+  (ou directement `php artisan stats:releve` une fois par jour, vers 23 h 55).

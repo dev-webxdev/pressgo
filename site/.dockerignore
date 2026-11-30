@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+# dépendances PHP (installées dans l'image) ; public/vendor/ (bibliothèques PDF) est bien copié
+/vendor
+node_modules
+database/*.sqlite
+storage/app/*.sqlite*
+storage/logs/*.log
+tests
+README.md

@@ -78,16 +78,17 @@
 
   {{-- ───────── Site ───────── --}}
   <div class="eyebrow">Site</div>
-  <h2>Visites du site {{ $period }}</h2>
+  <h2>Visiteurs uniques {{ $period }}</h2>
   <div class="tiles">
     <div class="tile main"><div class="label">Aujourd'hui</div><div class="value">{{ $fmt($usage['visits_today']) }}</div><div class="hint">personnes venues sur le site</div></div>
     <div class="tile"><div class="label">Moyenne par jour</div><div class="value">{{ $fmt($usage['visits_average']) }}</div><div class="hint">{{ $period }}</div></div>
-    <div class="tile"><div class="label">Au total</div><div class="value">{{ $fmt($usage['visits']) }}</div><div class="hint">une visite par personne et par jour</div></div>
+    <div class="tile"><div class="label">Au total</div><div class="value">{{ $fmt($usage['visits']) }}</div><div class="hint">additionnés jour par jour</div></div>
   </div>
   <div class="card">
-    <h3>Visites par jour</h3>
-    @include('admin._chart', ['series' => $usage['visits_days'], 'unit' => 'visite(s)', 'title' => 'Visites du site par jour', 'color' => '#e5e5e5'])
+    <h3>Visiteurs uniques par jour</h3>
+    @include('admin._chart', ['series' => $usage['visits_days'], 'unit' => 'visiteur(s)', 'title' => 'Visiteurs uniques par jour', 'color' => '#e5e5e5'])
   </div>
+  <div class="note">Une personne est comptée une fois par jour, sans cookie. Sur 7 ou 30 jours, c'est l'addition des visiteurs de chaque jour.</div>
 @endif
 
 {{-- ───────── App Windows : parcours ───────── --}}
@@ -124,7 +125,7 @@
   </div>
   <div class="arrow" aria-hidden="true">→</div>
   <div class="tile">
-    <div class="label">Utilisateurs actifs</div>
+    <div class="label">Utilisateurs de l'appli (par jour)</div>
     <div class="value">{{ $avg === null ? '–' : $fmt($avg) }}</div>
     <div class="hint">Personnes qui ouvrent l'app, en moyenne par jour {{ $period }}. Une personne qui l'ouvre plusieurs fois le même jour compte une fois.</div>
   </div>
@@ -145,9 +146,9 @@
   <div class="note">L'app envoie au plus un signal par jour, sans savoir qui l'envoie. Sur 7 ou 30 jours, c'est donc l'addition des personnes de chaque jour : quelqu'un qui ouvre l'app tous les jours compte 7 fois sur la semaine.</div>
 
   <div class="card">
-    <h3>Utilisateurs actifs par jour</h3>
+    <h3>Utilisateurs de l'appli par jour</h3>
     <p class="sub">{{ $fmt($usage['sum']) }} au total {{ $period }} · record : {{ $fmt($usage['max']) }}{{ $usage['max_day'] ? ' le '.$date($usage['max_day']) : '' }}</p>
-    @include('admin._chart', ['series' => $usage['days'], 'unit' => 'personne(s)', 'title' => 'Utilisateurs actifs par jour'])
+    @include('admin._chart', ['series' => $usage['days'], 'unit' => 'personne(s)', 'title' => 'Utilisateurs de l\'appli par jour'])
   </div>
   <div class="card">
     <h3>Nouvelles installations par jour</h3>

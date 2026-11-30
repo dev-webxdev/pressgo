@@ -1,0 +1,6 @@
+# Image finale ~ 20 Mo, ~ 3 à 10 Mo de RAM au repos. Rien à compiler.
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Toutes les pages, scripts, styles et icônes du site (rien d'autre : pas de README ni de Dockerfile).
+COPY *.html *.js *.css *.svg manifest.webmanifest /usr/share/nginx/html/
+EXPOSE 80

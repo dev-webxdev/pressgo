@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Installer PressGo</title>
+<style>
+  /* aux couleurs de PressGo : nuit violette, dégradé violet → rose, logo plume */
+  :root {
+    --bg: #0E0C16; --s1: #17142A; --line: rgba(255,255,255,.1); --text: #F5F3FF; --muted: #BDB6D6; --faint: #8A83A6;
+    --v: #8B5CF6; --pk: #EC4899; --grad: linear-gradient(120deg, #7C3AED, #A855F7 45%, #EC4899); --ok: #22C55E; --err: #F43F5E;
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: var(--text);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); overflow: hidden; user-select: none; }
+  body::before { content: ""; position: fixed; inset: -40% -30% auto; height: 80%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(139,92,246,.32), transparent 72%); }
+  body::after { content: ""; position: fixed; inset: auto -20% -30% 30%; height: 55%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(236,72,153,.14), transparent 70%); }
+  .bar { position: relative; z-index: 2; height: 40px; display: flex; justify-content: flex-end; align-items: center; padding: 0 6px; }
+  .bar button { width: 36px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--faint); cursor: pointer; font-size: 15px; }
+  .bar button:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .bar button.x:hover { background: var(--err); color: #fff; }
+  .bar button:disabled { opacity: .3; pointer-events: none; }
+  main { position: relative; z-index: 1; height: calc(100% - 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 40px 44px; text-align: center; }
+  .logo { position: relative; width: 104px; height: 104px; margin-bottom: 20px; filter: drop-shadow(0 18px 36px rgba(139,92,246,.5)); }
+  .logo svg.t { width: 100%; height: 100%; }
+  .logo.spin svg.t { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(.93) rotate(-4deg); opacity: .85; } }
+  .badge { position: absolute; right: -4px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; display: none; place-items: center; border: 3px solid var(--bg); }
+  .logo.done .badge { display: grid; background: var(--ok); }
+  .logo.err .badge { display: grid; background: var(--err); }
+  .badge svg { width: 18px; height: 18px; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -.035em; margin-bottom: 8px; }
+  h1 b { font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p.sub { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 340px; }
+  .chips { display: flex; gap: 8px; margin: 22px 0 28px; flex-wrap: wrap; justify-content: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: #E4DEFA;
+    background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.28); }
+  .chip svg { width: 14px; height: 14px; color: #C4B5FD; }
+  .cta { border: 0; border-radius: 12px; padding: 13px 40px; font: inherit; font-size: 15.5px; font-weight: 700; color: #fff; cursor: pointer;
+    background: var(--grad); background-size: 140% 100%; background-position: 0 0; box-shadow: 0 10px 26px rgba(168,85,247,.35);
+    transition: background-position .3s, transform .1s, box-shadow .2s; }
+  .cta:hover { background-position: 100% 0; box-shadow: 0 12px 30px rgba(236,72,153,.38); }
+  .cta:active { transform: scale(.98); }
+  .cta.ghost { background: rgba(255,255,255,.08); box-shadow: none; border: 1px solid var(--line); }
+  .cta.ghost:hover { background: rgba(255,255,255,.14); }
+  .cta.danger { background: var(--err); box-shadow: 0 10px 26px rgba(244,63,94,.3); }
+  .cta.danger:hover { background: #E11D48; }
+  .meta { margin-top: 14px; font-size: 12px; color: var(--faint); }
+  .progress { width: 300px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; margin: 26px 0 10px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .25s linear; }
+  .pct { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .note { margin-top: 14px; font-size: 12px; color: var(--faint); }
+  .err-msg { margin: 16px 0 22px; font-size: 13px; color: #FECDD3; background: rgba(244,63,94,.1); border: 1px solid rgba(244,63,94,.35); padding: 10px 14px; border-radius: 10px; max-width: 340px; }
+  .screen { display: none; flex-direction: column; align-items: center; animation: in .35s cubic-bezier(.2,.8,.2,1); }
+  .screen.on { display: flex; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .keep { display: flex; gap: 10px; align-items: flex-start; text-align: left; margin: 22px 0 24px; max-width: 340px; padding: 12px 14px; border-radius: 12px;
+    background: var(--s1); border: 1px solid var(--line); cursor: pointer; font-size: 13px; line-height: 1.45; color: #E4DEFA; }
+  .keep input { accent-color: var(--v); width: 16px; height: 16px; margin-top: 1px; flex: none; }
+  .keep small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+  .acts { display: flex; gap: 10px; }
+</style>
+</head>
+<body>
+  <div class="bar" data-tauri-drag-region>
+    <button id="min" title="Réduire">&#8212;</button>
+    <button id="close" class="x" title="Fermer">&#10005;</button>
+  </div>
+  <main data-tauri-drag-region>
+    <div class="logo" id="logo">
+      <svg class="t" viewBox="0 0 96 96" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#F472B6"/></linearGradient></defs>
+        <rect width="96" height="96" rx="26" fill="#F2ECFF"/>
+        <path d="M30 70C30 44 47 25 74 22C72 47 55 66 30 70Z" fill="url(#g)"/>
+        <path d="M25 76L64 33" stroke="#1E1B2E" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M12 58H22M8 66H18" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span class="badge" id="badge"></span>
+    </div>
+
+    <section class="screen on" id="s-welcome">
+      <h1>Press<b>Go</b></h1>
+      <p class="sub">Convertis tes photos sur ton PC, en un glisser-déposer. Rien n'est envoyé sur internet.</p>
+      <div class="chips">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Photos iPhone</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Plus légères</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>PDF</span>
+      </div>
+      <button class="cta" id="go">Installer</button>
+      <div class="meta" id="meta">&nbsp;</div>
+    </section>
+
+    <section class="screen" id="s-install">
+      <h1 id="inst-title">Installation…</h1>
+      <p class="sub">Ça ne prend que quelques secondes.</p>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="pct" id="pct">0 %</div>
+    </section>
+
+    <section class="screen" id="s-done">
+      <h1>C'est prêt</h1>
+      <p class="sub" style="margin-bottom:26px">PressGo est installé. Tu le retrouves dans le menu Démarrer.</p>
+      <button class="cta" id="open">Ouvrir PressGo</button>
+      <div class="note">Raccourci ajouté au menu Démarrer</div>
+    </section>
+
+    <section class="screen" id="s-uninstall">
+      <h1>Désinstaller PressGo</h1>
+      <p class="sub">L'appli est retirée de ce PC. Tes photos et les fichiers déjà convertis restent où ils sont.</p>
+      <label class="keep"><input type="checkbox" id="wipe" /><span>Supprimer aussi mes réglages<small>Thème choisi et photos en cours de conversion. Laisse décoché pour tout retrouver si tu réinstalles.</small></span></label>
+      <div class="acts"><button class="cta ghost" id="un-cancel">Annuler</button><button class="cta danger" id="un-go">Désinstaller</button></div>
+    </section>
+
+    <section class="screen" id="s-undone">
+      <h1>C'est fait</h1>
+      <p class="sub" style="margin-bottom:26px">PressGo a été désinstallé. À bientôt !</p>
+      <button class="cta ghost" id="un-close">Fermer</button>
+    </section>
+
+    <section class="screen" id="s-error">
+      <h1>Oups</h1>
+      <div class="err-msg" id="err"></div>
+      <button class="cta" id="retry">Réessayer</button>
+    </section>
+  </main>
+
+<script>
+  // hors de l'appli (aperçu dans un navigateur) : faux moteur de démonstration
+  const T = window.__TAURI__ ?? {
+    core: { invoke: (cmd) => cmd === "info" ? Promise.resolve({ version: "1.0.0", installed: false, sizeMb: 1.5, running: false, mode: location.search.includes("uninstall") ? "uninstall" : "install" })
+      : cmd === "uninstall" ? new Promise((r) => setTimeout(r, 2500))
+      : cmd === "install" ? new Promise((r) => setTimeout(r, 3500)) : Promise.resolve() },
+    window: { getCurrentWindow: () => ({ minimize() {}, close() {} }) },
+  };
+  const { invoke } = T.core;
+  const win = T.window.getCurrentWindow();
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+  const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_ERR = '<svg viewBox="0 0 24 24"><path d="M12 6v8M12 18h.01" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  let busy = false;
+
+  $("min").onclick = () => win.minimize();
+  $("close").onclick = () => { if (!busy) win.close(); };
+
+  invoke("info").then((i) => {
+    if (i.mode === "uninstall") { document.title = "Désinstaller PressGo"; show("s-uninstall"); return; }
+    if (i.installed) { $("go").textContent = "Mettre à jour"; $("inst-title").textContent = "Mise à jour…"; }
+    $("meta").textContent = `Version ${i.version} · ${String(i.sizeMb).replace(".", ",")} Mo · Gratuit` + (i.running ? " · PressGo sera fermé" : "");
+  });
+
+  function progress(speed) {
+    let p = 0;
+    return setInterval(() => { p += (92 - p) * speed; $("bar").style.width = p + "%"; $("pct").textContent = Math.round(p) + " %"; }, 120);
+  }
+  async function finish(tick) {
+    clearInterval(tick);
+    $("bar").style.width = "100%"; $("pct").textContent = "100 %";
+    await new Promise((r) => setTimeout(r, 450));
+    $("logo").className = "logo done"; $("badge").innerHTML = ICON_OK;
+  }
+  function fail(tick, e, canRetry) {
+    clearInterval(tick);
+    $("logo").className = "logo err"; $("badge").innerHTML = ICON_ERR;
+    $("err").textContent = String(e); $("retry").style.display = canRetry ? "" : "none";
+    show("s-error");
+  }
+
+  async function run() {
+    busy = true; $("close").disabled = true;
+    show("s-install"); $("logo").className = "logo spin";
+    const tick = progress(0.08);
+    try { await invoke("install"); await finish(tick); show("s-done"); }
+    catch (e) { fail(tick, e, true); }
+    finally { busy = false; $("close").disabled = false; }
+  }
+
+  $("go").onclick = run;
+  $("un-cancel").onclick = () => win.close();
+  $("un-close").onclick = () => win.close();
+  $("un-go").onclick = async () => {
+    busy = true; $("close").disabled = true;
+    $("inst-title").textContent = "Désinstallation…";
+    show("s-install"); $("logo").className = "logo spin";
+    const tick = progress(0.1);
+    try { await invoke("uninstall", { deleteData: $("wipe").checked }); await finish(tick); show("s-undone"); }
+    catch (e) { fail(tick, e, false); }
+    finally { busy = false; $("close").disabled = false; }
+  };
+  $("retry").onclick = () => { $("logo").className = "logo"; $("badge").innerHTML = ""; run(); };
+  $("open").onclick = async () => {
+    try { await invoke("launch"); win.close(); } catch (e) { fail(0, e, false); }
+  };
+</script>
+</body>
+</html>

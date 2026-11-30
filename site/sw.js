@@ -1,6 +1,6 @@
 // Service worker : la page marche hors ligne (pas utilisé dans l'app Windows).
-const VERSION = 'wx-convert-v14';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js'];
+const VERSION = 'wx-convert-v15';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'convert-core.js', 'exif.js', 'zip.js', 'pdf.js', 'manifest.webmanifest', 'icon.svg', 'theme.js', 'contact.html', 'contact.js', 'store.js', 'stats.js', 'common.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -19,8 +19,9 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);
-      const hit = await cache.match(e.request, { ignoreSearch: url.origin === location.origin });
-      const net = fetch(e.request).then((res) => { if (res.ok || res.type === 'opaque') return cache.put(e.request, res.clone()).then(() => res); return res; }).catch(() => hit);
+      const hit = await cache.match(e.request, { ignoreSearch: true });
+      // « no-cache » : la mise à jour en arrière-plan redemande au serveur (jamais une vieille copie du navigateur)
+      const net = fetch(e.request, { cache: 'no-cache' }).then((res) => (res.ok ? cache.put(e.request, res.clone()).then(() => res) : res)).catch(() => hit || Response.error());
       if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
       return net;
     })());

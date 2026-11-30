@@ -25,13 +25,24 @@ fn clean_name(raw: &str) -> String {
     if s.is_empty() {
         s = "image".into();
     }
-    let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
-    let reserved = ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str())
-        || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.as_bytes()[3].is_ascii_digit());
+    let stem = s.split('.').next().unwrap_or("").trim_end().to_uppercase();
+    let numbered = |p: &str| stem.strip_prefix(p).is_some_and(|r| r.chars().count() == 1 && r.chars().all(|c| c.is_ascii_digit() || "¹²³".contains(c)));
+    let reserved = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"].contains(&stem.as_str()) || numbered("COM") || numbered("LPT");
     if reserved {
         s = format!("_{s}");
     }
+    // nom trop long : on raccourcit le début, en gardant l'extension
+    if s.chars().count() > 150 {
+        let (stem, ext) = s.rsplit_once('.').map(|(a, b)| (a.to_string(), format!(".{b}"))).unwrap_or((s.clone(), String::new()));
+        s = stem.chars().take(150 - ext.chars().count().min(20)).collect::<String>() + &ext;
+    }
     s
+}
+
+/// Seuls les fichiers que PressGo fabrique peuvent être enregistrés (jamais un .exe, .lnk, .hta…).
+const ALLOWED: [&str; 7] = ["jpg", "jpeg", "png", "webp", "avif", "pdf", "zip"];
+fn allowed(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, e)| ALLOWED.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// « photo.jpg », sinon « photo (2).jpg », « photo (3).jpg »… : on n'écrase jamais un fichier.
@@ -59,6 +70,9 @@ fn save_file(app: AppHandle, request: Request<'_>) -> Result<String, String> {
         .and_then(|v| v.to_str().ok())
         .map(clean_name)
         .unwrap_or_else(|| "image".into());
+    if !allowed(&name) {
+        return Err("type de fichier refusé".into());
+    }
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // create_new : si deux fichiers du même nom arrivent en même temps, on prend le numéro suivant.
@@ -79,9 +93,9 @@ fn save_file(app: AppHandle, request: Request<'_>) -> Result<String, String> {
 /// Montre le fichier dans l'Explorateur (seulement dans « Téléchargements »).
 #[tauri::command]
 fn reveal(app: AppHandle, path: String) -> Result<(), String> {
-    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
-    let p = PathBuf::from(&path);
-    if !p.starts_with(&dir) || !p.exists() {
+    let dir = app.path().download_dir().and_then(|d| Ok(d.canonicalize()?)).map_err(|e| e.to_string())?;
+    let p = PathBuf::from(&path).canonicalize().map_err(|_| "chemin refusé".to_string())?;
+    if !p.starts_with(&dir) || !p.is_file() {
         return Err("chemin refusé".into());
     }
     app.opener().reveal_item_in_dir(p).map_err(|e| e.to_string())
@@ -94,9 +108,10 @@ async fn check_update(app: AppHandle) -> Result<Option<update::UpdateMeta>, Stri
 }
 
 /// Télécharge, vérifie et met en place la nouvelle version (active au prochain lancement).
+/// La version vient de latest.json signé, jamais de la page.
 #[tauri::command]
-async fn install_update(version: String) -> Result<(), String> {
-    update::install(&version).await
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    update::install(&app.package_info().version.to_string()).await
 }
 
 /// « Redémarrer » : ferme PressGo et le rouvre aussitôt, en nouvelle version.
@@ -104,6 +119,11 @@ async fn install_update(version: String) -> Result<(), String> {
 fn restart_app(app: AppHandle) {
     update::relaunch_later();
     app.exit(0);
+}
+
+/// Liens qu'on peut confier au navigateur ou à la messagerie de l'utilisateur.
+fn external_ok(url: &Url) -> bool {
+    matches!(url.scheme(), "https" | "mailto")
 }
 
 /// Les pages de l'app elle-même (tout le reste s'ouvre dans le navigateur de l'utilisateur).
@@ -141,11 +161,15 @@ pub fn run() {
                     if is_local(url) {
                         return true;
                     }
-                    let _ = nav.opener().open_url(url.as_str(), None::<&str>);
+                    if external_ok(url) {
+                        let _ = nav.opener().open_url(url.as_str(), None::<&str>);
+                    }
                     false
                 })
                 .on_new_window(move |url, _features| {
-                    let _ = popup.opener().open_url(url.as_str(), None::<&str>);
+                    if external_ok(&url) {
+                        let _ = popup.opener().open_url(url.as_str(), None::<&str>);
+                    }
                     NewWindowResponse::Deny
                 })
                 .build()?;
@@ -165,6 +189,26 @@ mod tests {
         assert_eq!(clean_name("..%2F..%2Fwindows%2Fevil.exe"), "evil.exe");
         assert_eq!(clean_name("a%3Ab%3F.png"), "a_b_.png");
         assert_eq!(clean_name("CON.jpg"), "_CON.jpg");
+        assert_eq!(clean_name("conout$.png"), "_conout$.png");
+        assert_eq!(clean_name("COM¹.zip"), "_COM¹.zip");
+        assert_eq!(clean_name("photo:secret.jpg"), "photo_secret.jpg", "pas de flux NTFS caché");
+        let long = clean_name(&format!("{}.jpg", "a".repeat(400)));
+        assert!(long.ends_with(".jpg") && long.chars().count() <= 150);
+    }
+
+    #[test]
+    fn seulement_des_images() {
+        assert!(allowed("photo.JPG") && allowed("doc.pdf") && allowed("tout.zip"));
+        assert!(!allowed("virus.exe") && !allowed("raccourci.lnk") && !allowed("page.hta") && !allowed("sans_extension"));
+    }
+
+    #[test]
+    fn liens_externes() {
+        assert!(external_ok(&Url::parse("https://webxdev.cloud").unwrap()));
+        assert!(external_ok(&Url::parse("mailto:webxdev90@gmail.com").unwrap()));
+        assert!(!external_ok(&Url::parse("file:///C:/Windows/System32/calc.exe").unwrap()));
+        assert!(!external_ok(&Url::parse("search-ms:query=x").unwrap()));
+        assert!(!external_ok(&Url::parse("http://exemple.com").unwrap()));
         assert_eq!(clean_name("..."), "image");
     }
 

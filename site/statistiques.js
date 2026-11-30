@@ -1,15 +1,15 @@
 // Page « Statistiques » de PressGo : lit GoatCounter (avec la clé de l'admin, gardée dans ce navigateur) et GitHub.
+import { $, esc, local, INTENT_LABELS } from './common.js';
+
 (() => {
   const GC = 'https://pressgo.goatcounter.com/api/v0';
   const GH = 'https://api.github.com/repos/dev-webxdev/pressgo/releases?per_page=100';
   const KEY = 'wx-gc-key';
   const START = '2026-11-01';
-  const INTENTS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdf: 'Un seul PDF', other: 'Changer le format' };
+  const INTENTS = INTENT_LABELS;
   const HOW = { zip: 'Tout dans un seul fichier', each: 'Chaque image à part', pdf: 'PDF', une: 'Une image depuis la liste' };
-  const $ = (s) => document.querySelector(s);
   const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const store = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+  const store = { get: () => local.get(KEY) || '', set: (v) => local.set(KEY, v) };
   let days = '30', last = null, rt;
   // le graphique est dessiné à la vraie largeur : on le redessine si la fenêtre change de taille
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => last && dailyChart($('#daily'), ...last), 150); });
@@ -47,7 +47,7 @@
       const p = (h.path || '').split('/').filter(Boolean);
       const count = h.count ?? 0;
       if (p[0] === 'images' && p.length === 4) {
-        const n = +p[3] || 0, total = count * n;
+        const n = Math.min(1000, +p[3] || 0), total = count * n; // au plus 1000 : un faux compteur ne fausse pas tout
         r.images += total; p[2] === 'app' ? (r.imgApp += total) : (r.imgSite += total);
         r.intent[p[1]] = (r.intent[p[1]] || 0) + total;
         for (const s of h.stats || []) r.daily[s.day] = (r.daily[s.day] || 0) + (s.daily || 0) * n;

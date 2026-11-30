@@ -2,13 +2,9 @@
 //! Il est déjà là sur Windows 11 et Windows 10 à jour. S'il manque, on l'installe AVANT d'ouvrir la fenêtre
 //! (sans lui, elle ne pourrait pas s'afficher) : petit installateur officiel de Microsoft, intégré à cet exe,
 //! lancé sans fenêtre et sans rien demander. L'utilisateur n'a rien à faire.
+use crate::{fresh_temp_dir, hidden, parse_reg_value, sys};
 use std::path::Path;
-use std::process::Command;
 
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-
-const NO_WINDOW: u32 = 0x0800_0000;
 /// Identifiant officiel de WebView2 (Evergreen) dans le registre.
 const GUID: &str = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
 /// Petit installateur officiel de Microsoft (« Evergreen bootstrapper ») : il télécharge la bonne version.
@@ -16,21 +12,9 @@ const BOOTSTRAPPER: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 /// Le même, intégré à la compilation (vide si la compilation ne l'a pas fourni).
 static EMBEDDED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/webview2.exe"));
 
-fn hidden(program: &str) -> Command {
-    let mut c = Command::new(program);
-    #[cfg(windows)]
-    c.creation_flags(NO_WINDOW);
-    c
-}
-
 /// Version notée dans « reg query … /v pv » (vide ou 0.0.0.0 = pas installé).
 fn version_in(out: &str) -> Option<String> {
-    out.lines().find_map(|l| {
-        let rest = l.trim_start().strip_prefix("pv")?;
-        let (_, v) = rest.split_once("REG_SZ")?;
-        let v = v.trim();
-        (!v.is_empty() && v != "0.0.0.0").then(|| v.to_string())
-    })
+    parse_reg_value(out, "pv").filter(|v| v != "0.0.0.0")
 }
 
 /// WebView2 est-il installé (pour tout le PC ou pour cet utilisateur) ?
@@ -41,7 +25,7 @@ pub fn installed() -> bool {
         format!(r"HKCU\Software\Microsoft\EdgeUpdate\Clients\{GUID}"),
     ];
     keys.iter().any(|k| {
-        hidden("reg")
+        hidden(sys("reg"))
             .args(["query", k, "/v", "pv"])
             .output()
             .ok()
@@ -66,18 +50,17 @@ fn download_and_run(dir: &Path) -> bool {
     let setup = dir.join("MicrosoftEdgeWebview2Setup.exe");
     // d'abord la copie intégrée ; sinon téléchargement (curl.exe est fourni avec Windows 10 et 11)
     let got = (!EMBEDDED.is_empty() && std::fs::write(&setup, EMBEDDED).is_ok())
-        || hidden("curl.exe")
-        .args(["-fsSL", "--retry", "2", "-o"])
-        .arg(&setup)
-        .arg(BOOTSTRAPPER)
-        .status()
-        .is_ok_and(|s| s.success())
-        && setup.is_file();
+        || hidden(sys("curl"))
+            .args(["-fsSL", "--retry", "2", "-o"])
+            .arg(&setup)
+            .arg(BOOTSTRAPPER)
+            .status()
+            .is_ok_and(|s| s.success())
+            && setup.is_file();
     if !got {
         return false;
     }
-    let _ = hidden(&setup.to_string_lossy()).args(["/silent", "/install"]).status();
-    let _ = std::fs::remove_file(&setup);
+    let _ = hidden(&setup).args(["/silent", "/install"]).status();
     installed()
 }
 
@@ -88,16 +71,23 @@ pub fn ensure() -> bool {
     if installed() {
         return true;
     }
-    let dir = std::env::temp_dir().join(format!("pressgo-webview2-{}", std::process::id()));
-    let done = std::fs::create_dir_all(&dir).is_ok() && download_and_run(&dir);
-    let _ = std::fs::remove_dir_all(&dir);
+    let done = match fresh_temp_dir("pressgo-webview2") {
+        Ok(dir) => {
+            let ok = download_and_run(&dir);
+            let _ = std::fs::remove_dir_all(&dir);
+            ok
+        }
+        Err(_) => false,
+    };
     if !done {
         const MB_OK: u32 = 0x0;
         const MB_ICONWARNING: u32 = 0x30;
         message(
-            "L'installation n'a pas pu se terminer : un composant de Windows nécessaire à PressGo              n'a pas pu être installé.
-
-Vérifie que tu es connecté à internet, puis relance l'installation de PressGo.",
+            concat!(
+                "L'installation n'a pas pu se terminer : un composant de Windows nécessaire à PressGo ",
+                "n'a pas pu être installé.\n\n",
+                "Vérifie que tu es connecté à internet, puis relance l'installation de PressGo."
+            ),
             MB_OK | MB_ICONWARNING,
         );
     }
@@ -123,5 +113,23 @@ mod tests {
         if cfg!(windows) {
             assert!(installed());
         }
+    }
+
+    #[test]
+    fn outils_par_chemin_complet() {
+        let reg = sys("reg");
+        assert!(reg.is_absolute() && reg.ends_with(r"System32\reg.exe"), "{reg:?}");
+        if cfg!(windows) {
+            assert!(reg.is_file());
+        }
+    }
+
+    #[test]
+    fn dossier_temporaire_neuf() {
+        let a = fresh_temp_dir("pressgo-test").unwrap();
+        let b = fresh_temp_dir("pressgo-test").unwrap();
+        assert_ne!(a, b);
+        let _ = std::fs::remove_dir_all(&a);
+        let _ = std::fs::remove_dir_all(&b);
     }
 }

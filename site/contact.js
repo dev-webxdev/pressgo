@@ -3,7 +3,7 @@
 const CONTACT_API = 'https://contact.webxdev.cloud/send';
 const CONTACT_EMAIL = 'webxdev90@gmail.com';
 
-const $ = (s) => document.querySelector(s);
+import { $, toast } from './common.js';
 const TYPE = { bug: 'Bug', idea: 'Idée', question: 'Question', other: 'Autre' };
 const t0 = Date.now();
 let kind = new URLSearchParams(location.search).get('sujet') || '';
@@ -34,17 +34,9 @@ function message() {
 }
 const subject = () => `[PressGo] ${TYPE[kind] || 'Message'}`;
 
-let toastTimer;
-function toast(msg) {
-  const t = $('#toast');
-  t.className = 'toast ok';
-  t.querySelector('.toast-ico').innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
-  $('#toastMsg').textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4000);
-}
 async function copy(text, done) {
   try { await navigator.clipboard.writeText(text); toast(done); }
-  catch { toast('La copie n\'a pas marché : sélectionne le texte et fais Ctrl+C.'); }
+  catch { toast('La copie n\'a pas marché : sélectionne le texte et fais Ctrl+C.', 'err'); }
 }
 function mailtoHref() {
   const email = $('#email').value.trim();
@@ -69,7 +61,6 @@ $('#kinds').addEventListener('click', (e) => {
   kind = b.dataset.kind; render(); $('#msg').focus();
 });
 $('#tech').addEventListener('change', render);
-$('#toastX').onclick = () => { $('#toast').hidden = true; };
 $('#mailLink').textContent = CONTACT_EMAIL;
 
 $('#form').addEventListener('submit', async (e) => {

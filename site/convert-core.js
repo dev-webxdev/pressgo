@@ -27,6 +27,20 @@ function draw(src, w, h, type, bg) {
 }
 const dims = (bmp, scale) => [Math.max(1, Math.round(bmp.width * scale)), Math.max(1, Math.round(bmp.height * scale))];
 
+/** Décode puis convertit (bitmap toujours libéré, même en cas d'erreur). Utilisé par le worker et le repli. */
+export async function convertBlob(blob, opts) {
+  // imageOrientation 'from-image' : les photos prises de travers sont redressées automatiquement.
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  try { return { ...(await convertBitmap(bmp, opts)), srcW: bmp.width }; }
+  finally { bmp.close?.(); }
+}
+
+/** Le navigateur sait-il fabriquer ce format ? (ex. AVIF) */
+export async function canEncode(type) {
+  try { const c = makeCanvas(1, 1); c.getContext('2d').fillRect(0, 0, 1, 1); return (await toBlob(c, type)).type === type; }
+  catch { return false; }
+}
+
 /**
  * Convertit une image décodée.
  * opts: { type, quality (0-1), maxBytes (0 = aucune), maxW (0 = originale), bg }

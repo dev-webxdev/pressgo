@@ -5,10 +5,8 @@
 const GC = 'https://pressgo.goatcounter.com/count';
 const OFF = 'wx-nocount';
 const DAY = 'wx-count-day';
-const APP = '__TAURI_INTERNALS__' in window;
-
-const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* stockage bloqué */ } };
+import { APP, local } from './common.js';
+const get = local.get, set = local.set;
 
 export const isOff = () => get(OFF) === '1';
 export function setOff(off) { set(OFF, off ? '1' : null); }
@@ -36,6 +34,7 @@ export async function countOpen() {
 
 /** Après un téléchargement réussi : combien d'images, pour quel choix. */
 export function countImages(intent, n, how) {
+  n = Math.min(1000, Math.max(0, Math.round(n)));
   if (!n) return;
   const where = APP ? 'app' : 'site';
   hit(`/images/${intent}/${where}/${n}`, `${n} image${n > 1 ? 's' : ''} · ${intent} · ${where}`);

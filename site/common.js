@@ -1,0 +1,40 @@
+// Petits outils partagés par toutes les pages de PressGo (convertisseur, Nous écrire, Statistiques).
+
+export const $ = (s) => document.querySelector(s);
+
+/** Texte sûr à mettre dans du HTML (noms de fichiers, données reçues…). */
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** true dans l'app Windows (Tauri), false dans un navigateur. */
+export const APP = '__TAURI_INTERNALS__' in window;
+
+/** Réglages gardés sur l'appareil. Ne plante jamais (navigation privée, stockage bloqué). */
+export const local = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null || v === '' ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* stockage bloqué */ } },
+};
+
+/** Libellés partagés avec la page Statistiques. */
+export const INTENT_LABELS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdf: 'Un seul PDF', other: 'Changer le format' };
+
+const TOAST_ICO = {
+  ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  err: '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/></svg>',
+};
+let toastTimer;
+/** Petit message en bas de l'écran. kind : 'ok' (vert), 'info' (violet) ou 'err' (rouge, reste plus longtemps). */
+export function toast(msg, kind = 'ok') {
+  const t = $('#toast');
+  if (!t) return;
+  t.className = 'toast ' + kind;
+  t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  t.querySelector('.toast-ico').innerHTML = TOAST_ICO[kind] || TOAST_ICO.ok;
+  $('#toastMsg').textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  const ms = Math.max(3500, msg.length * 60) + (kind === 'err' ? 3000 : 0);
+  toastTimer = setTimeout(() => (t.hidden = true), ms);
+}
+// Bouton × du message (présent sur les pages qui ont un message)
+document.addEventListener('click', (e) => { if (e.target.closest('#toastX')) $('#toast').hidden = true; });

@@ -1,4 +1,4 @@
-# Fabrique l'app Windows de PressGo et son installateur moderne (même principe que MediaManager).
+﻿# Fabrique l'app Windows de PressGo et son installateur moderne (même principe que MediaManager).
 #   .\fabriquer.ps1
 # Résultat : out\PressGo_Setup.exe, à joindre à une version GitHub (Releases) : c'est ce que donne le bouton
 # « Télécharger pour Windows » du site (lien …/releases/latest/download/PressGo_Setup.exe).
@@ -12,7 +12,11 @@ $v = (Get-Content (Join-Path $root "src-tauri\tauri.conf.json") -Raw | ConvertFr
 
 # 1. L'appli + son installateur NSIS (caché : lancé en silence par l'installateur moderne)
 Push-Location $root
-try { npx tauri build; if ($LASTEXITCODE -ne 0) { throw "Compilation de l'appli échouée" } } finally { Pop-Location }
+try {
+    # outils de compilation (une seule fois sur un PC neuf ; sans les scripts d'installation des paquets)
+    if (-not (Test-Path (Join-Path $root "node_modules\.bin\tauri.cmd"))) { npm ci --ignore-scripts; if ($LASTEXITCODE -ne 0) { throw "npm ci échoué" } }
+    npx tauri build; if ($LASTEXITCODE -ne 0) { throw "Compilation de l'appli échouée" }
+} finally { Pop-Location }
 
 # 2. L'installateur moderne, qui embarque le précédent
 $env:PG_SETUP = Join-Path $env:CARGO_TARGET_DIR "release\bundle\nsis\PressGo_${v}_x64-setup.exe"

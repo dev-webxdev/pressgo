@@ -924,12 +924,13 @@ async function turnBefore(it) {
   if (!rot) { im.src = it.beforeUrl; return; }
   if (it.turnUrl && it.turnRot === rot) { im.src = it.turnUrl; return; }
   try {
-    const bmp = await createImageBitmap(await (await fetch(it.beforeUrl)).blob());
+    // image chargée comme une <img> (la CSP interdit fetch() sur une adresse blob:) ; l'orientation EXIF est déjà appliquée
+    const src = new Image(); src.src = it.beforeUrl; await src.decode();
+    const w = src.naturalWidth, h = src.naturalHeight;
     const side = rot % 180 !== 0, c = document.createElement('canvas');
-    c.width = side ? bmp.height : bmp.width; c.height = side ? bmp.width : bmp.height;
+    c.width = side ? h : w; c.height = side ? w : h;
     const g = c.getContext('2d');
-    g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 180); g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
-    bmp.close?.();
+    g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 180); g.drawImage(src, -w / 2, -h / 2);
     const png = /png|gif|webp/i.test(it.file.type);
     const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
     if (!blob) return;

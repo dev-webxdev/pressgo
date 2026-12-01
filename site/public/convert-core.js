@@ -31,8 +31,35 @@ const dims = (bmp, scale) => [Math.max(1, Math.round(bmp.width * scale)), Math.m
 export async function convertBlob(blob, opts) {
   // imageOrientation 'from-image' : les photos prises de travers sont redressées automatiquement.
   const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  try { return { ...(await convertBitmap(bmp, opts)), srcW: bmp.width }; }
-  finally { bmp.close?.(); }
+  try {
+    // « Faire pivoter » : un quart de tour par clic, appliqué avant la conversion (en plus du redressement automatique)
+    const src = opts.rot ? rotated(bmp, opts.rot) : bmp;
+    return { ...(await convertBitmap(src, opts)), srcW: src.width, alpha: !/jpe?g/.test(blob.type) && hasAlpha(bmp) };
+  } finally { bmp.close?.(); }
+}
+
+/** L'image tournée de rot degrés (90, 180 ou 270) dans le sens des aiguilles d'une montre. */
+function rotated(bmp, rot) {
+  const side = rot % 180 !== 0;
+  const c = makeCanvas(side ? bmp.height : bmp.width, side ? bmp.width : bmp.height);
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((rot * Math.PI) / 180);
+  g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  return c;
+}
+
+/** L'image a-t-elle des zones transparentes ? (vérifié sur une petite copie, 64 px au plus) */
+function hasAlpha(bmp) {
+  try {
+    const s = Math.min(1, 64 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+    const c = makeCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+    return false;
+  } catch { return false; }
 }
 
 /** Le navigateur sait-il fabriquer ce format ? (ex. AVIF) */

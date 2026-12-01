@@ -27,10 +27,10 @@ class Stats
     public const PERIODS = [7, 30, 90, 365];
 
     /** Les choix de l'accueil (mêmes libellés que INTENT_LABELS dans public/common.js). */
-    public const INTENTS = ['iphone' => 'Photos iPhone → JPG', 'mail' => 'Photo trop lourde', 'pdfsmall' => 'PDF trop lourd', 'pdf' => 'Fusionner en un PDF', 'other' => 'Changer le format'];
+    public const INTENTS = ['iphone' => 'Photos iPhone → JPG', 'mail' => 'Photo trop lourde', 'pdfsmall' => 'PDF trop lourd', 'pdf' => 'Fusionner en un PDF', 'other' => 'Changer le format', 'recto' => 'Recto/verso sur une page'];
 
     /** Façons de recevoir les images. */
-    public const METHODS = ['zip' => 'Tout dans un seul fichier', 'each' => 'Chaque image à part', 'pdf' => 'PDF', 'une' => 'Une image depuis la liste'];
+    public const METHODS = ['zip' => 'Tout dans un seul fichier', 'each' => 'Chaque image à part', 'pdf' => 'PDF', 'une' => 'Une image depuis la liste', 'partage' => 'Partagé depuis le téléphone'];
 
     /** Une erreur (GoatCounter ou GitHub injoignable) est gardée 90 secondes : on ne relance pas l'appel à chaque page. */
     private const ERROR_TTL = 90;

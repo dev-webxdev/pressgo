@@ -20,7 +20,7 @@ export const local = {
 };
 
 /** Libellés des choix de l'accueil (les mêmes sont dans l'espace admin du site : app/Services/Stats.php). */
-export const INTENT_LABELS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdfsmall: 'PDF trop lourd', pdf: 'Fusionner en un PDF', other: 'Changer le format' };
+export const INTENT_LABELS = { iphone: 'Photos iPhone → JPG', mail: 'Photo trop lourde', pdfsmall: 'PDF trop lourd', pdf: 'Fusionner en un PDF', other: 'Changer le format', recto: 'Recto/verso sur une page' };
 
 const TOAST_ICO = {
   ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',

@@ -101,3 +101,48 @@ export async function withTakenDate(jpegBlob, exifDate) {
   if (src[2] === 0xff && src[3] === 0xe0) insertAt = 4 + ((src[4] << 8) | src[5]);
   return new Blob([src.subarray(0, insertAt), app1, src.subarray(insertAt)], { type: 'image/jpeg' });
 }
+
+/**
+ * JPG gardé tel quel (« Photo trop lourde » déjà assez légère) : l'image n'est pas réencodée, seules les infos cachées
+ * sont retirées (EXIF avec le lieu et l'appareil, XMP, IPTC, commentaires). Le profil de couleur est gardé.
+ * Retourne null si la photo doit être redressée (orientation EXIF autre que 1) ou si ce n'est pas un JPG ordinaire.
+ */
+export async function cleanJpeg(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const keep = [b.subarray(0, 2)];
+  let p = 2;
+  while (p + 4 <= b.length) {
+    if (b[p] !== 0xff) return null;
+    const m = b[p + 1];
+    if (m === 0xff) { p++; continue; } // octet de remplissage
+    if (m === 0xda) { keep.push(b.subarray(p)); return new Blob(keep, { type: 'image/jpeg' }); } // l'image elle-même : gardée telle quelle
+    const len = (b[p + 2] << 8) | b[p + 3];
+    if (len < 2 || p + 2 + len > b.length) return null;
+    const seg = b.subarray(p, p + 2 + len);
+    if (m === 0xe1 && orientation(seg) > 1) return null;
+    // retirés : APP1 (EXIF, XMP), APP3 à APP13 (IPTC…), APP15, commentaires ; gardés : APP0 (JFIF), APP2 (couleurs), APP14 (Adobe)
+    const drop = m === 0xe1 || (m >= 0xe3 && m <= 0xed) || m === 0xef || m === 0xfe;
+    if (!drop) keep.push(seg);
+    p += 2 + len;
+  }
+  return null;
+}
+
+/** Orientation EXIF (1 à 8) d'un segment APP1, ou 1 si absente. */
+function orientation(seg) {
+  if (seg.length < 18 || String.fromCharCode(...seg.subarray(4, 8)) !== 'Exif') return 1;
+  const t = 10, le = seg[t] === 0x49;
+  const u16 = (o) => (le ? seg[t + o] | (seg[t + o + 1] << 8) : (seg[t + o] << 8) | seg[t + o + 1]);
+  const u32 = (o) => (le ? (seg[t + o] | (seg[t + o + 1] << 8) | (seg[t + o + 2] << 16) | (seg[t + o + 3] << 24)) >>> 0
+    : ((seg[t + o] << 24) | (seg[t + o + 1] << 16) | (seg[t + o + 2] << 8) | seg[t + o + 3]) >>> 0);
+  const ifd = u32(4);
+  if (t + ifd + 2 > seg.length) return 1;
+  const n = u16(ifd);
+  for (let i = 0; i < n; i++) {
+    const e = ifd + 2 + i * 12;
+    if (t + e + 10 > seg.length) return 1;
+    if (u16(e) === 0x0112) return u16(e + 8);
+  }
+  return 1;
+}

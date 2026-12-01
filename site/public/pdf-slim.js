@@ -6,7 +6,10 @@ import { PDFDocument, PDFName, PDFRawStream, PDFDict, PDFArray, PDFRef, PDFNumbe
 import { makeCanvas, toBlob } from './convert-core.js';
 
 const N = (s) => PDFName.of(s);
-/** Erreur lisible par l'appli : code 'locked' (protégé), 'broken' (abîmé), 'offline', 'fail'. */
+/**
+ * Erreur lisible par l'appli : code 'encrypted' (chiffré : l'appli demande à pdf.js s'il faut un mot de passe),
+ * 'notpdf' (pas un PDF), 'broken' (abîmé), 'offline', 'fail'.
+ */
 export class PdfError extends Error { constructor(code) { super(code); this.name = 'PdfError'; this.code = code; } }
 
 // Réglages essayés du plus beau au plus léger : [points par pouce, qualité JPG].
@@ -19,16 +22,17 @@ const MIN_PIXELS = 128 * 128, MIN_BYTES = 16 * 1024; // les petites images (logo
  * Retourne { blob, pages, images (photos allégées), reached (poids visé atteint) }.
  */
 export async function slimPdf(bytes, { maxBytes, onProgress = () => {} }) {
-  if (!hasHeader(bytes)) throw new PdfError('broken');
+  if (!hasHeader(bytes)) throw new PdfError('notpdf');
   let doc, pages;
   try {
     doc = await PDFDocument.load(bytes, { updateMetadata: false });
     pages = doc.getPages();
   } catch (e) {
-    throw new PdfError(/encrypt/i.test(`${e?.name} ${e?.message}`) ? 'locked' : 'broken');
+    throw new PdfError(/encrypt/i.test(`${e?.name} ${e?.message}`) ? 'encrypted' : 'broken');
   }
   const ctx = doc.context;
-  if (ctx.trailerInfo.Encrypt) throw new PdfError('locked');
+  // chiffré (mot de passe à l'ouverture, ou seulement verrou contre les modifications) : pdf-lib ne sait pas le modifier
+  if (ctx.trailerInfo.Encrypt) throw new PdfError('encrypted');
   if (!pages.length) throw new PdfError('broken');
 
   cleanUp(doc, pages);

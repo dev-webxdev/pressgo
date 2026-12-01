@@ -238,7 +238,7 @@ async function decodedSource(item) {
 // ---------- File d'attente ----------
 const items = [];
 // Image retirée : sa conversion en cours est ignorée et ses aperçus sont libérés.
-function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl, it.prevUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
+function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl, it.prevUrl, it.turnUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
 // Aperçu d'un PDF : la page 1 seulement, rendue au premier survol, puis gardée (et montrée en miniature dans sa ligne).
 function pdfPreview(it) {
   it.prev ||= loadLib('./pdf-raster.js').then((lib) => lib.firstPage(it.file, 640)).then((r) => {
@@ -917,17 +917,26 @@ function showCompare(it) {
   $('#cmpL').textContent = `${tr('Avant', 'Before')} · ${srcLabel(it.file)} ${fmtSize(it.file.size)}`;
   $('#cmpR').textContent = `${tr('Après', 'After')} · ${LABEL[it.out.type] || ''} ${fmtSize(it.out.blob.size)}`;
 }
-/** « Avant » d'une photo tournée : même rotation que le résultat, à la même taille (l'image est contenue dans le cadre). */
-function turnBefore(it) {
+/** « Avant » d'une photo tournée : une vraie copie tournée de l'original (même cadrage que le résultat, aussi en « Taille réelle »). */
+async function turnBefore(it) {
   const im = $('#cmpBefore'), rot = it.rot || 0;
-  const apply = () => {
-    if (!rot) { im.style.transform = ''; return; }
-    const st = $('#cmpStage'), W = st.clientWidth, H = st.clientHeight, iw = im.naturalWidth || 1, ih = im.naturalHeight || 1;
-    const side = rot % 180 !== 0, fit = (w, h) => Math.min(W / w, H / h);
-    const s = side ? fit(ih, iw) / fit(iw, ih) : 1; // taille de l'image tournée et contenue / taille actuelle
-    im.style.transform = `rotate(${rot}deg) scale(${st.classList.contains('zoom') ? 1 : s})`;
-  };
-  if (im.complete && im.naturalWidth) apply(); else im.onload = apply;
+  im.style.transform = '';
+  if (!rot) { im.src = it.beforeUrl; return; }
+  if (it.turnUrl && it.turnRot === rot) { im.src = it.turnUrl; return; }
+  try {
+    const bmp = await createImageBitmap(await (await fetch(it.beforeUrl)).blob());
+    const side = rot % 180 !== 0, c = document.createElement('canvas');
+    c.width = side ? bmp.height : bmp.width; c.height = side ? bmp.width : bmp.height;
+    const g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 180); g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+    bmp.close?.();
+    const png = /png|gif|webp/i.test(it.file.type);
+    const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
+    if (!blob) return;
+    if (it.turnUrl) URL.revokeObjectURL(it.turnUrl);
+    it.turnUrl = URL.createObjectURL(blob); it.turnRot = rot;
+    if (selected === it && (it.rot || 0) === rot) im.src = it.turnUrl; // pas de mélange si on a changé de photo entre-temps
+  } catch { im.src = it.beforeUrl; }
 }
 function setSplit(v) { $('#cmpAfterWrap').style.clipPath = `inset(0 0 0 ${v}%)`; $('#cmpBar').style.left = v + '%'; }
 

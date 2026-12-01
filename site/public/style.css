@@ -595,3 +595,11 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 
 /* le bouton d'une carte ne se laisse pas écraser par un texte plus long (ex. carte de l'app Windows) */
 .box > .btn{flex-shrink:0;white-space:nowrap}
+
+/* ligne d'un fichier trop étroite (colonne réduite, boutons pivoter + comparer) : « Comparer » ne garde que son icône */
+.files{container-type:inline-size}
+@container (max-width:620px){
+  .ico[data-cmp]{width:30px;padding:0}
+  .ico[data-cmp] .ico-t{display:none!important}
+}
+.poids{overflow-wrap:normal}

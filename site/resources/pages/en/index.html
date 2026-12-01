@@ -177,6 +177,7 @@
         </details>
 
         <p class="muted dl-need" id="mergeNeed" hidden>Add at least a 2nd file to merge. <button type="button" class="lnk" id="justSlim">Just shrink it?</button></p>
+        <p class="muted dl-need warn" id="dlWarn" hidden><span id="dlWarnTxt"></span> <button type="button" class="lnk" id="dlWarnMax">Try “Maximum compression”</button></p>
         <button type="button" class="btn dl-go" id="dlGo" disabled>Download all</button>
         <p class="muted dl-where" id="dlWhere"></p>
       </div>
@@ -200,7 +201,7 @@
     <div class="faq-l">
     <details><summary>What’s a “HEIC” photo?</summary><p>It’s the iPhone photo format. It takes little space, but many computers and websites can’t open it. Choose “iPhone photos”: they become JPGs, which open anywhere.</p></details>
     <details><summary>Are my photos sent anywhere?</summary><p>No. Everything happens in your browser, on your device. Our servers never receive your images or your PDFs. You can even turn off the internet once the page is open.</p></details>
-    <details><summary>If I refresh the page, do I lose my photos?</summary><p>No. PressGo keeps a copy of your photos <strong>on your device</strong> (never online). If you refresh by mistake, they come back on their own. The “Clear all” button removes this copy too, and it deletes itself after 7 days.</p></details>
+    <details><summary>If I refresh the page, do I lose my photos?</summary><p>No. PressGo keeps a copy of your photos <strong>on your device</strong> (never online). If you refresh by mistake, click “Resume” to get them back. The “Clear all” button removes this copy too, and it deletes itself after 7 days.</p></details>
     <details><summary>Where are my files after downloading?</summary><p>In your “Downloads” folder. With the Windows app, this folder opens by itself when everything is ready.</p></details>
     <details><summary>Does PressGo count anything?</summary><p>Only anonymous numbers, to know if the tool is useful: one visit per day, and how many images were converted or PDFs shrunk (for example “12 iPhone photos” or “2 PDFs too big”). <strong>Never your photos</strong>, their names, your address or any ID. No cookies. The counter we use is <a href="https://www.goatcounter.com" rel="noopener" target="_blank">GoatCounter</a>.</p><p class="count-row"><span id="countState" class="muted"></span> <button type="button" class="ghost sm" id="countBtn"></button></p></details>
     <details><summary>How does PressGo shrink a PDF?</summary><p>Choose “PDF too big”, then the size it must stay under (1, 2, 5 or 10 MB). With <strong>Keep the text</strong>, only the photos inside are shrunk: the text stays sharp and selectable. With <strong>Maximum compression</strong>, each page becomes an image: it’s the lightest, but the text can no longer be copied. Password-protected PDFs can’t be shrunk. Your original PDF is never changed.</p></details>

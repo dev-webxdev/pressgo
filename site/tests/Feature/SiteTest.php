@@ -139,7 +139,7 @@ class SiteTest extends TestCase
         foreach (["side: 'Fusionner en un PDF'", "small: 'PDF et photos'", "title: 'Réunir en un seul PDF'", "sub: 'Range les pages avec les flèches.'",
             "loadLib('./pdf-merge.js')", 'lib.pdfPages(', "'documents-fusionnes_'", '-page-${k + 1}', "'PDF → JPG, PNG'",
             "{ v: 0, label: 'Sans limite' }", "'Taille du PDF'", "'+ alléger si tu veux'", 'function scheduleMerge(', 'await shrinkPdf(new File([blob]',
-            'lib.firstPage(it.file, 640)', "S.intent === 'pdf' && all === 1", "'0 fichier envoyé sur internet'"] as $bout) {
+            'lib.firstPage(it.file, 640)', "S.intent === 'pdf' && todo === 1", "'0 fichier envoyé sur internet'"] as $bout) {
             $this->assertStringContainsString($bout, $app);
         }
         $merge = file_get_contents(public_path('pdf-merge.js'));

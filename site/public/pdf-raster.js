@@ -10,6 +10,7 @@ const LEVELS = [[150, 0.8], [150, 0.68], [130, 0.6], [110, 0.52], [96, 0.45], [8
 const MAX_PIXELS = 16e6; // limite des navigateurs (iPhone) pour une seule image
 
 const fail = (code) => Object.assign(new Error(code), { code });
+const isPdfData = (data) => new TextDecoder('latin1').decode(data.subarray(0, 1024)).includes('%PDF-');
 let lib;
 function pdfjs() {
   lib ||= import(LIB).then((m) => { m.GlobalWorkerOptions.workerSrc = new URL(WORKER, import.meta.url).href; return m; })
@@ -17,16 +18,33 @@ function pdfjs() {
   return lib;
 }
 
-/** file : le PDF. Retourne { blob, pages, reached }. onProgress({ step: 'page', k, n, pass }). */
-export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
+/**
+ * Ouvre un PDF avec pdf.js. Un PDF verrouillé seulement contre les modifications (sans mot de passe à l'ouverture)
+ * s'ouvre normalement : on peut l'afficher, donc en faire des images. Erreurs : 'locked' (mot de passe), 'notpdf', 'broken'.
+ */
+async function openPdf(file) {
   const m = await pdfjs();
   const data = new Uint8Array(await file.arrayBuffer());
-  let pdf;
-  try { pdf = await m.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; }
+  if (!isPdfData(data)) throw fail('notpdf');
+  try { return await m.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; }
   catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+}
+
+/** Ce PDF demande-t-il un mot de passe pour s'ouvrir ? (sinon, il est seulement verrouillé contre les modifications) */
+export async function needsPassword(file) {
+  try { (await openPdf(file)).destroy(); return false; } catch (e) { if (e.code === 'locked') return true; throw e; }
+}
+
+/** Nombre de pages. */
+export async function countPages(file) {
+  const pdf = await openPdf(file);
+  try { return pdf.numPages; } finally { pdf.destroy(); }
+}
+
+/** file : le PDF. Retourne { blob, pages, reached }. onProgress({ step: 'page', k, n, pass }). */
+export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
+  const pdf = await openPdf(file);
   try {
-    // PDF verrouillé (même sans mot de passe à l'ouverture) : on ne le modifie pas.
-    if (await pdf.getPermissions().catch(() => null)) throw fail('locked');
     const n = pdf.numPages;
     let pass = 0;
     const attempt = async (li) => {
@@ -56,6 +74,8 @@ export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
     if (first.size <= maxBytes) return { blob: first, pages: n, reached: true };
     const last = LEVELS.length - 1;
     const low = await attempt(last);
+    // même le réglage le plus léger pèse plus que l'original : inutile de chercher plus, on garde l'original
+    if (low.size >= file.size) return { blob: file, pages: n, reached: file.size <= maxBytes };
     if (low.size > maxBytes) return { blob: low, pages: n, reached: false };
     let lo = 0, hi = last, best = low;
     while (hi - lo > 1) {
@@ -77,11 +97,7 @@ export async function rasterPdf(file, { maxBytes, onProgress = () => {} }) {
  * Retourne [{ blob, w, h, type }], une entrée par page. onProgress({ step: 'page', k, n }).
  */
 export async function pdfPages(file, { encode, onProgress = () => {} }) {
-  const m = await pdfjs();
-  const data = new Uint8Array(await file.arrayBuffer());
-  let pdf;
-  try { pdf = await m.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; }
-  catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+  const pdf = await openPdf(file);
   try {
     const n = pdf.numPages, out = [];
     for (let i = 1; i <= n; i++) {
@@ -110,10 +126,7 @@ export async function pdfPages(file, { encode, onProgress = () => {} }) {
 
 /** Aperçu (survol d'une ligne) : seulement la page 1, environ « width » px de large. Retourne { blob, pages }. */
 export async function firstPage(file, width = 640) {
-  const m = await pdfjs();
-  let pdf;
-  try { pdf = await m.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise; }
-  catch (e) { throw fail(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
+  const pdf = await openPdf(file);
   try {
     const page = await pdf.getPage(1);
     try {

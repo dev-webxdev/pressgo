@@ -282,6 +282,7 @@ aside.cas{border-right:1px solid var(--line);padding:18px 14px;background:var(--
 .poids b{color:var(--ok);font-weight:600}
 .poids b.up{color:var(--txt2)}
 .poids em{font-style:normal;color:var(--ok)}
+.poids em.up{color:var(--txt2)}
 .bar{display:block;height:3px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden;width:180px;max-width:100%}
 .bar i{display:block;height:100%;width:40%;border-radius:3px;background:var(--grad);animation:slide 1.1s infinite ease-in-out}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
@@ -291,6 +292,9 @@ aside.cas{border-right:1px solid var(--line);padding:18px 14px;background:var(--
 .etat.en{color:var(--acc);background:var(--acc-l)}
 .etat.err{color:var(--err);background:var(--err-l)}
 .etat.off{color:var(--txt2);background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+.etat.warn{color:var(--warn);background:var(--warn-l)}
+.err-thumb{display:grid;place-items:center;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);color:var(--txt3);font-size:20px}
+.dl-need.warn{color:var(--warn)}
 .acts{display:flex;gap:6px;align-items:center}
 .ico{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--txt2);font-size:14px;padding:0;transition:border-color .2s,color .2s}
 .ico:hover:not(:disabled){border-color:var(--line2);color:var(--txt)}

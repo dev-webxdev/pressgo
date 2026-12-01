@@ -3,7 +3,8 @@
 import { buildZip } from './zip.js';
 import { buildPdf, buildRectoPdf } from './pdf.js';
 import { readTakenDate, dateForName, withTakenDate, cleanJpeg } from './exif.js';
-import { convertBlob, convertBitmap, canEncode } from './convert-core.js';
+import { convertBlob, convertBitmap, canEncode, cropRect } from './convert-core.js';
+import { openCrop, loadImg } from './crop.js';
 import * as store from './store.js';
 import * as stats from './stats.js';
 import { $, esc, APP, EN, tr, toast } from './common.js';
@@ -371,13 +372,13 @@ async function processItem(it) {
     const src = await decodedSource(it);
     if (myGen !== it.gen) return;
     if (!it.beforeUrl) it.beforeUrl = URL.createObjectURL(src);
-    if (it.rot) kept = null; // photo tournée : elle doit être réenregistrée
+    if (it.rot || it.crop) kept = null; // photo tournée ou rognée : elle doit être réenregistrée
     let out;
     if (kept) out = { blob: kept, type: 'image/jpeg', kept: 'light' };
     else {
-      out = await runConvert(src, { ...o, rot: it.rot || 0 });
+      out = await runConvert(src, { ...o, rot: it.rot || 0, crop: it.crop || null });
       // Pas plus léger que l'original : on garde l'original (un JPG s'ouvre partout), et on le dit.
-      if (slim && !it.rot && out.blob.size >= it.file.size && isJpeg(it.file) && (kept = await cleanJpeg(it.file))) out = { blob: kept, type: 'image/jpeg', kept: 'heavy' };
+      if (slim && !it.rot && !it.crop && out.blob.size >= it.file.size && isJpeg(it.file) && (kept = await cleanJpeg(it.file))) out = { blob: kept, type: 'image/jpeg', kept: 'heavy' };
     }
     if (myGen !== it.gen) return; // réglages changés entre-temps
     out.reached = !o.target || out.blob.size <= o.target;
@@ -709,7 +710,15 @@ function refreshBg() {
 }
 
 function renderList() { $('#files').innerHTML = items.map(itemHtml).join(''); refreshTotals(); persist(); }
-function renderItem(it) { const li = document.getElementById('f' + it.id); if (li) li.outerHTML = itemHtml(it); else renderList(); }
+function renderItem(it) {
+  const li = document.getElementById('f' + it.id);
+  if (!li) return renderList();
+  // le bouton qui avait le clavier (Tourner, Rogner…) le garde après la mise à jour de la ligne
+  const a = li.contains(document.activeElement) ? document.activeElement : null;
+  const key = a && [...a.attributes].find((x) => x.name.startsWith('data-'))?.name;
+  li.outerHTML = itemHtml(it);
+  if (key) document.querySelector(`#f${it.id} [${key}]`)?.focus();
+}
 // Petites icônes des lignes (pas d'émoji)
 const ICO = {
   cmp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8"/></svg>',
@@ -719,6 +728,7 @@ const ICO = {
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
   rot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  crop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>',
 };
 const pill = (cls, txt) => `<span class="etat ${cls}">${cls === 'ok' ? ICO.ok : ''}${esc(txt)}</span>`;
 const delBtn = (it) => `<button type="button" class="ico del" data-del="${it.id}" aria-label="${tr('Retirer', 'Remove')} ${esc(it.file.name)}" title="${tr('Retirer', 'Remove')}">${ICO.del}</button>`;
@@ -746,6 +756,8 @@ function moveBtns(it) {
 const pagesTxt = (n) => plural(n, 'page');
 // « Faire pivoter » : un quart de tour à chaque clic (une photo, ou toutes les pages d'un PDF à mettre en un seul PDF)
 const rotBtn = (it) => `<button type="button" class="ico" data-rot="${it.id}" aria-label="${tr('Faire pivoter', 'Rotate')} ${esc(it.file.name)}" title="${tr('Faire pivoter', 'Rotate')}">${ICO.rot}<span class="ico-t">${tr('Tourner', 'Rotate')}</span></button>`;
+// « Rogner » : ne garder qu'une partie de la photo. Une photo rognée garde son bouton coloré (repère discret).
+const cropBtn = (it) => `<button type="button" class="ico${it.crop ? ' on' : ''}" data-crop="${it.id}" aria-label="${tr('Rogner', 'Crop')} ${esc(it.file.name)}${it.crop ? tr(' (déjà rognée)', ' (already cropped)') : ''}" title="${it.crop ? tr('Rogner (déjà rognée)', 'Crop (already cropped)') : tr('Rogner', 'Crop')}">${ICO.crop}<span class="ico-t">${tr('Rogner', 'Crop')}</span></button>`;
 const rotStyle = (it) => (it.rot ? ` style="transform:rotate(${it.rot}deg)"` : '');
 // fichier illisible : une icône neutre à la place de l'aperçu (celui du navigateur serait cassé)
 const errThumb = '<span class="thumb err-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg></span>';
@@ -820,7 +832,8 @@ function itemHtml(it) {
     } else if (slim && !lighter) {
       // « Photo trop lourde » : un peu plus lourde que l'original, mais toujours sous la limite : c'est bon
       etat = pill('ok', tr('Prête', 'Ready'));
-      why = it.rot ? tr(`Réenregistrée pour la tourner, toujours sous ${lim}.`, `Saved again to rotate it, still under ${lim}.`)
+      why = it.crop ? tr(`Rognée et réenregistrée, toujours sous ${lim}.`, `Cropped and saved again, still under ${lim}.`)
+        : it.rot ? tr(`Réenregistrée pour la tourner, toujours sous ${lim}.`, `Saved again to rotate it, still under ${lim}.`)
         : tr(`Passée en JPG, toujours sous ${lim}.`, `Turned into a JPG, still under ${lim}.`);
     } else {
       etat = pill('ok', tr('Prête', 'Ready'));
@@ -830,7 +843,7 @@ function itemHtml(it) {
       if (!lighter && it.out.type === 'image/png') why = (why ? why + ' ' : '') + tr('En PNG, rien n’est perdu : c’est pour ça qu’elle pèse plus.', 'As a PNG nothing is lost: that’s why it’s bigger.');
       else if (!lighter) why = (why ? why + ' ' : '') + tr('Ce format est un peu plus lourd que l’original, c’est normal pour une image déjà très compressée.', 'This format is a bit bigger than the original. That’s normal for an image that was already well compressed.');
     }
-    acts = `${rotBtn(it)}<button type="button" class="ico" data-cmp="${it.id}" aria-label="${EN ? `Compare ${esc(it.file.name)} before and after` : `Comparer ${esc(it.file.name)} avant et après`}" title="${tr('Comparer', 'Compare')}">${ICO.cmp}<span class="ico-t">${tr('Comparer', 'Compare')}</span></button>${pdf ? '' : oneBtn(it)}`;
+    acts = `${rotBtn(it)}${cropBtn(it)}<button type="button" class="ico" data-cmp="${it.id}" aria-label="${EN ? `Compare ${esc(it.file.name)} before and after` : `Comparer ${esc(it.file.name)} avant et après`}" title="${tr('Comparer', 'Compare')}">${ICO.cmp}<span class="ico-t">${tr('Comparer', 'Compare')}</span></button>${pdf ? '' : oneBtn(it)}`;
     if (/gif/.test(it.file.type)) why = (why ? why + ' ' : '') + tr('Les GIF animés deviennent une image fixe.', 'Animated GIFs become a still image.');
   } else if (it.status === 'run') { poids = `${from} · ${EN ? (S.intent === 'mail' ? 'shrinking' : 'preparing') : `on ${S.intent === 'mail' ? 'l’allège' : 'la prépare'}`}…<span class="bar" role="progressbar" aria-label="${tr('Conversion en cours', 'Converting')}"><i></i></span>`; etat = pill('en', tr('en cours', 'working')); }
   else if (it.status === 'err') { etat = pill('err', it.errCode === 'empty' ? tr('Fichier vide', 'Empty file') : tr('Pas lisible', 'Can’t read')); acts = canRetry(it) ? retryBtn(it) : ''; why = it.error; }
@@ -842,7 +855,8 @@ function itemHtml(it) {
 }
 // ---------- PDF final de « Fusionner » : fabriqué (et allégé si une taille est choisie) dès que tout est prêt ----------
 let merged = null; // { key, blob, pages, reached, progress }
-const mergeKey = (done) => [gen, S.intent, S.intent === 'pdf' ? S.mergeSize : 0, S.pdfMethod, ...done.map((i) => `${i.id}:${i.rot || 0}`)].join('|');
+const cropKey = (i) => (i.crop ? [i.crop.x, i.crop.y, i.crop.w, i.crop.h].join(',') : '');
+const mergeKey = (done) => [gen, S.intent, S.intent === 'pdf' ? S.mergeSize : 0, S.pdfMethod, ...done.map((i) => `${i.id}:${i.rot || 0}:${cropKey(i)}`)].join('|');
 async function buildMerged(done, onStep = () => {}) {
   if (rectoMode()) return { blob: await buildRectoPdf(done.map((i) => ({ jpeg: i.out.blob, w: i.out.w, h: i.out.h }))), pages: 1 };
   if (!done.some((i) => i.pdf)) return { blob: await buildPdf(done.map((i) => ({ jpeg: i.out.blob, w: i.out.w, h: i.out.h }))), pages: done.length };
@@ -1001,26 +1015,31 @@ function showCompare(it) {
   $('#cmpL').textContent = `${tr('Avant', 'Before')} · ${srcLabel(it.file)} ${fmtSize(it.file.size)}`;
   $('#cmpR').textContent = `${tr('Après', 'After')} · ${LABEL[it.out.type] || ''} ${fmtSize(it.out.blob.size)}`;
 }
-/** « Avant » d'une photo tournée : une vraie copie tournée de l'original (même cadrage que le résultat, aussi en « Taille réelle »). */
+/**
+ * « Avant » d'une photo tournée ou rognée : une vraie copie de l'original, tournée puis rognée comme le résultat
+ * (même cadrage, aussi en « Taille réelle »). Même calcul du rectangle que la conversion (cropRect).
+ */
 async function turnBefore(it) {
-  const im = $('#cmpBefore'), rot = it.rot || 0;
+  const im = $('#cmpBefore'), rot = it.rot || 0, crop = it.crop || null, key = `${rot}|${cropKey(it)}`;
   im.style.transform = '';
-  if (!rot) { im.src = it.beforeUrl; return; }
-  if (it.turnUrl && it.turnRot === rot) { im.src = it.turnUrl; return; }
+  if (!rot && !crop) { im.src = it.beforeUrl; return; }
+  if (it.turnUrl && it.turnKey === key) { im.src = it.turnUrl; return; }
   try {
     // image chargée comme une <img> (la CSP interdit fetch() sur une adresse blob:) ; l'orientation EXIF est déjà appliquée
-    const src = new Image(); src.src = it.beforeUrl; await src.decode();
-    const w = src.naturalWidth, h = src.naturalHeight;
-    const side = rot % 180 !== 0, c = document.createElement('canvas');
-    c.width = side ? h : w; c.height = side ? w : h;
+    const src = await loadImg(it.beforeUrl);
+    const w = src.naturalWidth, h = src.naturalHeight, side = rot % 180 !== 0;
+    const W = side ? h : w, H = side ? w : h;
+    const [sx, sy, sw, sh] = crop ? cropRect(W, H, crop) : [0, 0, W, H];
+    const c = document.createElement('canvas');
+    c.width = sw; c.height = sh;
     const g = c.getContext('2d');
-    g.translate(c.width / 2, c.height / 2); g.rotate((rot * Math.PI) / 180); g.drawImage(src, -w / 2, -h / 2);
+    g.translate(W / 2 - sx, H / 2 - sy); g.rotate((rot * Math.PI) / 180); g.drawImage(src, -w / 2, -h / 2);
     const png = /png|gif|webp/i.test(it.file.type);
     const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
     if (!blob) return;
     if (it.turnUrl) URL.revokeObjectURL(it.turnUrl);
-    it.turnUrl = URL.createObjectURL(blob); it.turnRot = rot;
-    if (selected === it && (it.rot || 0) === rot) im.src = it.turnUrl; // pas de mélange si on a changé de photo entre-temps
+    it.turnUrl = URL.createObjectURL(blob); it.turnKey = key;
+    if (selected === it && `${it.rot || 0}|${cropKey(it)}` === key) im.src = it.turnUrl; // pas de mélange si on a changé de photo entre-temps
   } catch { im.src = it.beforeUrl; }
 }
 function setSplit(v) { $('#cmpAfterWrap').style.clipPath = `inset(0 0 0 ${v}%)`; $('#cmpBar').style.left = v + '%'; }
@@ -1204,6 +1223,8 @@ function bind() {
       const it = items.find((i) => i.id === +t.dataset.rot);
       if (it) {
         it.rot = ((it.rot || 0) + 90) % 360;
+        // photo rognée : le cadre tourne avec elle (même zone gardée, vue d'un quart de tour de plus)
+        if (it.crop) { const c = it.crop, n = (v) => Math.round(v * 1e5) / 1e5; it.crop = { x: n(1 - c.y - c.h), y: c.x, w: c.h, h: c.w }; }
         // une photo est refaite (aperçu compris) ; un PDF garde ses pages, elles tourneront dans le PDF final
         if (!it.pdf) { it.status = 'wait'; it.gen = gen; queue.push(it); pump(); }
         else pdfPreview(it); // la miniature (page 1) montre la rotation
@@ -1211,6 +1232,7 @@ function bind() {
         document.querySelector(`[data-rot="${it.id}"]`)?.focus();
       }
     }
+    else if (t.dataset.crop) cropItem(items.find((i) => i.id === +t.dataset.crop));
     else if (t.dataset.retry) { const it = items.find((i) => i.id === +t.dataset.retry); if (it && fits(it)) { it.status = 'wait'; it.errCode = ''; it.gen = gen; queue.push(it); renderItem(it); refreshTotals(); pump(); } }
     else if (t.dataset.del) { const k = items.findIndex((i) => i.id === +t.dataset.del); const [it] = items.splice(k, 1); forget(it); if (selected === it) { selected = null; $('#compare').hidden = true; } renderList(); if (!items.length) backHome(); }
     else if (t.dataset.z) {
@@ -1361,6 +1383,22 @@ function bind() {
     } catch (e) { saveFailed(e); } finally { busy = false; refreshTotals(); }
   };
 
+}
+/** « Rogner » : la fenêtre de recadrage, puis la photo est refaite (miniature, comparaison et poids suivent). */
+let cropping = false;
+async function cropItem(it) {
+  if (!it || it.pdf || !it.beforeUrl || cropping) return;
+  cropping = true;
+  let r = null;
+  try { r = await openCrop({ url: it.beforeUrl, rot: it.rot || 0, crop: it.crop || null, card: rectoMode() }); }
+  catch { toast(tr('Cette photo n’a pas pu être ouverte pour la rogner.', 'This photo couldn’t be opened for cropping.'), 'err'); }
+  finally { cropping = false; }
+  if (r && items.includes(it) && cropKey(it) !== cropKey({ crop: r.crop })) {
+    it.crop = r.crop;
+    it.status = 'wait'; it.gen = gen; queue.push(it); pump();
+    renderItem(it); refreshTotals();
+  }
+  document.querySelector(`[data-crop="${it.id}"]`)?.focus();
 }
 // App Windows : montre le fichier dans l'Explorateur.
 function reveal(path) { if (path) window.__TAURI__.core.invoke('reveal', { path }).catch(() => {}); }

@@ -107,6 +107,18 @@ class SiteTest extends TestCase
         $this->assertStringContainsString("id: 'recto'", file_get_contents(public_path('flux.js')));
     }
 
+    public function test_rogner(): void
+    {
+        $app = file_get_contents(public_path('app.js'));
+        foreach (["import { openCrop, loadImg } from './crop.js'", 'data-crop=', 'crop: it.crop || null', 'cropRect(W, H, crop)'] as $bout) {
+            $this->assertStringContainsString($bout, $app);
+        }
+        $this->assertStringContainsString('export async function openCrop(', file_get_contents(public_path('crop.js')));
+        $this->assertStringContainsString('export function cropRect(', file_get_contents(public_path('convert-core.js')));
+        // hors ligne : la fenêtre « Rogner » est gardée par le service worker
+        $this->assertStringContainsString("'crop.js'", file_get_contents(public_path('sw.js')));
+    }
+
     public function test_pied_de_page_et_aide_windows(): void
     {
         foreach (['/', '/contact.html', '/en/index.html', '/en/contact.html'] as $page) {

@@ -31,8 +31,22 @@ const dims = (bmp, scale) => [Math.max(1, Math.round(bmp.width * scale)), Math.m
 export async function convertBlob(blob, opts) {
   // imageOrientation 'from-image' : les photos prises de travers sont redressées automatiquement.
   const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  try { return { ...(await convertBitmap(bmp, opts)), srcW: bmp.width, alpha: !/jpe?g/.test(blob.type) && hasAlpha(bmp) }; }
-  finally { bmp.close?.(); }
+  try {
+    // « Faire pivoter » : un quart de tour par clic, appliqué avant la conversion (en plus du redressement automatique)
+    const src = opts.rot ? rotated(bmp, opts.rot) : bmp;
+    return { ...(await convertBitmap(src, opts)), srcW: src.width, alpha: !/jpe?g/.test(blob.type) && hasAlpha(bmp) };
+  } finally { bmp.close?.(); }
+}
+
+/** L'image tournée de rot degrés (90, 180 ou 270) dans le sens des aiguilles d'une montre. */
+function rotated(bmp, rot) {
+  const side = rot % 180 !== 0;
+  const c = makeCanvas(side ? bmp.height : bmp.width, side ? bmp.width : bmp.height);
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((rot * Math.PI) / 180);
+  g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  return c;
 }
 
 /** L'image a-t-elle des zones transparentes ? (vérifié sur une petite copie, 64 px au plus) */

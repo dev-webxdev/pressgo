@@ -125,7 +125,7 @@ html[lang=en] .hero h1{max-width:22ch;text-wrap:balance}
 .hero > p{color:var(--txt2);font-size:16.5px;margin:14px 0 24px;max-width:560px}
 
 /* schéma animé « Flux » */
-.flux{position:relative;height:380px;margin:28px 0 40px}
+.flux{position:relative;height:400px;margin:28px 0 40px}
 .flux svg.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lines .base{stroke:var(--line);stroke-width:1.2;fill:none}
 .lines .flow{stroke:url(#fluxGrad);stroke-width:1.6;fill:none;stroke-dasharray:6 10;opacity:0;transition:opacity .4s}
@@ -135,14 +135,14 @@ html[lang=en] .hero h1{max-width:22ch;text-wrap:balance}
 .consigne{position:absolute;left:4%;top:-16px;font-size:13.5px;font-weight:500;color:var(--txt2);display:flex;align-items:center;gap:6px}
 .consigne .main{display:inline-block;animation:montre 1.6s ease-in-out infinite}
 @keyframes montre{50%{transform:translateY(3px)}}
-.src{position:absolute;left:4%;top:20px;display:flex;flex-direction:column;gap:22px}
+.src{position:absolute;left:4%;top:18px;display:flex;flex-direction:column;gap:22px}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:14px;line-height:1.4;color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.05);width:max-content;transition:border-color .3s,box-shadow .3s}
 .chip i{width:8px;height:8px;border-radius:2px;background:var(--line);transition:background .3s}
 /* aucun décalage au survol ni quand le cas est actif : seules la bordure et l'ombre changent */
 @media (hover:hover){.chip:hover{border-color:var(--line2)}}
 .chip.on{border-color:var(--txt);box-shadow:0 6px 16px -8px var(--shadow)}
 .chip.on i{background:linear-gradient(135deg,var(--acc),var(--acc2))}
-.centre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:330px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -18px var(--shadow);padding:16px;animation:flotte 6s ease-in-out infinite}
+.centre{position:absolute;left:50%;top:190px;transform:translate(-50%,-50%);width:330px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -18px var(--shadow);padding:16px;animation:flotte 6s ease-in-out infinite}
 @keyframes flotte{50%{transform:translate(-50%,calc(-50% - 6px))}}
 .centre .tete{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--txt3);margin-bottom:10px}
 .centre .tete b{color:var(--txt);font-weight:600;font-size:13.5px}
@@ -541,6 +541,8 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 /* ===== Lisibilité, téléphone, accessibilité ===== */
 /* outil ouvert : un seul grand titre (celui de l'outil) */
 .mode-app .hero > h1,.mode-app .hero > p{display:none}
+/* dans l'outil, « Reprendre » est proposé dans l'outil lui-même (pas deux fois) */
+.mode-app #resumeHome{display:none!important}
 .mode-app .hero{padding-top:14px}
 /* consignes de l'accueil : texte « souris » ou « tactile » */
 .dz b.touch{display:none}
@@ -583,3 +585,10 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
   .ann{min-height:44px}
   .hd-r .btn.sm{min-height:44px}
 }
+
+/* ===== Faire pivoter, Partager, Recto/verso ===== */
+/* chaque cas du schéma a la même hauteur : il reste aligné sur sa ligne (6 lignes, tous les 62 px) */
+@media (min-width:901px){ .flux .chip{height:40px} }
+.files .thumb{transition:transform .25s}
+.cote{color:var(--txt);font-weight:600}
+.dl-share{width:100%;height:42px;margin-top:8px;font-size:15px}

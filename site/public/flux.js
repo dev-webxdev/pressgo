@@ -1,4 +1,4 @@
-// Accueil : schéma animé « Flux » (les 5 cas à gauche, la boîte « Ton choix » au centre, les photos prêtes à droite),
+// Accueil : schéma animé « Flux » (les 6 cas à gauche, la boîte « Ton choix » au centre, les photos prêtes à droite),
 // apparitions douces au défilement et en-tête qui se floute. Rien n'est envoyé : c'est une simple démonstration.
 // Survol de la liste des cas : le défilement automatique se met en pause (rien ne bouge). Clic : on choisit ce cas.
 // Le défilement automatique s'arrête pour de bon au premier geste (clic, toucher, défilement, clavier) : il ne sert
@@ -7,7 +7,7 @@ import { $, EN, tr } from './common.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
-const Y = [38, 100, 162, 224, 286];
+const Y = [38, 100, 162, 224, 286, 348];
 const path = (y) => `M200 ${y} C 320 ${y}, 330 190, 372 190`;
 export const CAS = [
   { id: 'iphone', mot: 'envoyer', choix: 'Photos iPhone', regle: 'Format : <b>JPG</b>', noms: ['IMG_2041.jpg', 'IMG_2042.jpg', 'IMG_2043.jpg'], g: '✓ HEIC → JPG' },
@@ -15,6 +15,7 @@ export const CAS = [
   { id: 'pdfsmall', mot: 'déposer', choix: 'PDF trop lourd', regle: 'Le PDF fera : <b>moins de 2 Mo</b>', noms: ['dossier.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 Mo → 1,8 Mo' },
   { id: 'pdf', mot: 'imprimer', choix: 'Mettre en un seul PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['documents.pdf', 'page 2', 'page 3'], g: '✓ 3 fichiers → 1 PDF' },
   { id: 'other', mot: 'partager', choix: 'Changer le format', regle: 'Format : <b>JPG</b>', noms: ['logo.jpg', 'capture.jpg', 'icone.jpg'], g: '✓ PNG → JPG' },
+  { id: 'recto', mot: 'imprimer', choix: 'Recto/verso sur une page', regle: 'Résultat : <b>1 page A4</b>', noms: ['carte-recto.jpg', 'carte-verso.jpg', 'recto-verso.pdf'], g: '✓ 2 photos → 1 page' },
 ];
 // Pages anglaises : mêmes cas, textes en anglais (le mot en couleur suit le titre anglais « ready to send »).
 const CAS_EN = {
@@ -23,6 +24,7 @@ const CAS_EN = {
   pdfsmall: { mot: 'upload', choix: 'PDF too big', regle: 'The PDF will be: <b>under 2 MB</b>', noms: ['application.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 MB → 1.8 MB' },
   pdf: { mot: 'print', choix: 'Combine into one PDF', regle: 'Result: <b>1 PDF</b>', g: '✓ 3 files → 1 PDF' },
   other: { mot: 'share', choix: 'Change format', regle: 'Format: <b>JPG</b>', noms: ['logo.jpg', 'screenshot.jpg', 'icon.jpg'] },
+  recto: { mot: 'print', choix: 'Front & back on one page', regle: 'Result: <b>1 A4 page</b>', noms: ['card-front.jpg', 'card-back.jpg', 'front-back.pdf'], g: '✓ 2 photos → 1 page' },
 };
 if (EN) CAS.forEach((c) => Object.assign(c, CAS_EN[c.id]));
 // Le mot en couleur du titre ne change que s'il fait partie de ces mots (le titre est modifiable dans l'admin).

@@ -1,7 +1,7 @@
 // « Fusionner en un PDF » : des PDF (toutes leurs pages) et des photos (une page chacune) réunis en un seul PDF,
 // dans l'ordre de la liste. Avec pdf-lib (hébergé ici), chargé seulement si on s'en sert. Rien n'est envoyé.
 // Les cases à remplir (formulaires) sont gardées : on recopie les champs avec les pages.
-import { PDFDocument, PDFObjectCopier, PDFPage, PDFName, PDFDict, PDFArray, PDFString, PDFHexString, PDFBool } from './vendor/pdf-lib.min.js';
+import { PDFDocument, PDFObjectCopier, PDFPage, PDFName, PDFDict, PDFArray, PDFString, PDFHexString, PDFBool, degrees } from './vendor/pdf-lib.min.js';
 
 const N = (s) => PDFName.of(s);
 
@@ -28,7 +28,7 @@ export async function countPages(file) {
 }
 
 /**
- * parts : [{ pdf: File } | { jpeg: Blob, w, h }], dans l'ordre. Une photo : page A4 (portrait ou paysage), image centrée.
+ * parts : [{ pdf: File, rot? } | { jpeg: Blob, w, h }], dans l'ordre (rot : rotation en degrés des pages du PDF). Une photo : page A4 (portrait ou paysage), image centrée.
  * Retourne { blob, pages }.
  */
 export async function mergePdf(parts, onProgress = () => {}) {
@@ -45,7 +45,9 @@ export async function mergePdf(parts, onProgress = () => {}) {
         const node = copier.copy(page.node);
         const ref = out.context.register(node);
         copier.traversedObjects.set(page.ref, ref); // une case qui désigne sa page (/P) désigne la nouvelle page
-        out.addPage(PDFPage.of(node, ref, out));
+        const copy = out.addPage(PDFPage.of(node, ref, out));
+        // « Faire pivoter » : toutes les pages de ce PDF tournent d'un quart de tour par clic
+        if (p.rot) copy.setRotation(degrees((((copy.getRotation().angle + p.rot) % 360) + 360) % 360));
       }
       form.add(src, copier);
     } else {

@@ -46,7 +46,7 @@
   </section>
 
   <section class="flux in" id="flux" aria-label="Choisis ton cas">
-    <svg class="lines" viewBox="0 0 1072 380" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="lines" viewBox="0 0 1072 400" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="fluxGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
       <g id="fluxBases"></g><g id="fluxFlows"></g>
       <path class="sortie" d="M702 190 C 760 190, 790 190, 850 190"/>
@@ -60,6 +60,7 @@
       <button type="button" class="chip" data-case="pdfsmall"><i></i>PDF trop lourd</button>
       <button type="button" class="chip" data-case="pdf"><i></i>Mettre en un seul PDF</button>
       <button type="button" class="chip" data-case="other"><i></i>Changer le format</button>
+      <button type="button" class="chip" data-case="recto"><i></i>Recto/verso sur une page</button>
     </div>
     <div class="centre" id="fluxCentre">
       <div class="tete"><span id="fluxTete">Exemple</span><b id="fluxChoix">Photos iPhone</b></div>
@@ -180,7 +181,9 @@
   
         <p class="muted dl-need" id="mergeNeed" hidden>Ajoute au moins un 2e fichier à fusionner. <button type="button" class="lnk" id="justSlim">Juste l’alléger ?</button></p>
         <p class="muted dl-need warn" id="dlWarn" hidden><span id="dlWarnTxt"></span> <button type="button" class="lnk" id="dlWarnMax">Essayer « Compression maximale »</button></p>
+        <p class="muted dl-need" id="rectoNeed" hidden></p>
         <button type="button" class="btn dl-go" id="dlGo" disabled>Tout télécharger</button>
+        <button type="button" class="btn l dl-share" id="dlShare" hidden>Partager</button>
         <p class="muted dl-where" id="dlWhere" hidden></p>
       </div>
       <div class="zero"><span><span id="proofTitle">0 photo envoyée sur internet</span></span></div>
@@ -210,7 +213,7 @@
     <details><summary>Comment PressGo allège-t-il un PDF ?</summary><p>Choisis « PDF trop lourd », puis le poids à ne pas dépasser (1, 2, 5 ou 10 Mo). Avec <strong>Garder le texte</strong>, seules les photos à l'intérieur sont allégées : le texte reste net et sélectionnable. Avec <strong>Compression maximale</strong>, chaque page devient une image : c'est le plus léger, mais le texte ne peut plus être copié. Les PDF protégés par un mot de passe ne peuvent pas être allégés. Ton PDF d'origine n'est jamais modifié.</p></details>
     <details><summary>C'est quoi un fichier ZIP ?</summary><p>Un seul fichier qui contient toutes tes images, comme une enveloppe. Sur ordinateur, double-clique dessus pour l'ouvrir. Tu préfères des fichiers séparés ? Choisis « Chaque image à part ».</p></details>
     <details><summary>Ma photo est-elle abîmée ?</summary><p>On garde la meilleure qualité possible pour le poids choisi. Utilise « Comparer » : si tu ne vois pas de différence, personne ne la verra. Tes fichiers d'origine ne sont jamais modifiés.</p></details>
-    <details><summary>Quel choix pour quoi ?</summary><p><strong>Photo trop lourde</strong> : pour un mail ou un site qui refuse ta photo. <strong>PDF trop lourd</strong> : pour un PDF qu'un site ou un mail refuse. <strong>Mettre en un seul PDF</strong> : plusieurs PDF et photos réunis en un seul document, dans l'ordre que tu choisis. <strong>Changer le format</strong> : JPG, PNG, WebP… Un PDF y devient une image par page.</p></details>
+    <details><summary>Quel choix pour quoi ?</summary><p><strong>Photo trop lourde</strong> : pour un mail ou un site qui refuse ta photo. <strong>PDF trop lourd</strong> : pour un PDF qu'un site ou un mail refuse. <strong>Mettre en un seul PDF</strong> : plusieurs PDF et photos réunis en un seul document, dans l'ordre que tu choisis. <strong>Changer le format</strong> : JPG, PNG, WebP… Un PDF y devient une image par page. <strong>Recto/verso sur une page</strong> : les 2 faces d’une carte (identité, Vitale…) sur une seule page, en PDF.</p></details>
     <!-- /contenu:faq -->
     </div>
   </section>

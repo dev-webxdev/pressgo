@@ -44,7 +44,7 @@
   </section>
 
   <section class="flux in" id="flux" aria-label="Pick your case">
-    <svg class="lines" viewBox="0 0 1072 380" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="lines" viewBox="0 0 1072 400" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="fluxGrad" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
       <g id="fluxBases"></g><g id="fluxFlows"></g>
       <path class="sortie" d="M702 190 C 760 190, 790 190, 850 190"/>
@@ -58,6 +58,7 @@
       <button type="button" class="chip" data-case="pdfsmall"><i></i>PDF too big</button>
       <button type="button" class="chip" data-case="pdf"><i></i>Combine into one PDF</button>
       <button type="button" class="chip" data-case="other"><i></i>Change format</button>
+      <button type="button" class="chip" data-case="recto"><i></i>Front &amp; back on one page</button>
     </div>
     <div class="centre" id="fluxCentre">
       <div class="tete"><span id="fluxTete">Example</span><b id="fluxChoix">iPhone photos</b></div>
@@ -178,7 +179,9 @@
 
         <p class="muted dl-need" id="mergeNeed" hidden>Add at least a 2nd file to merge. <button type="button" class="lnk" id="justSlim">Just shrink it?</button></p>
         <p class="muted dl-need warn" id="dlWarn" hidden><span id="dlWarnTxt"></span> <button type="button" class="lnk" id="dlWarnMax">Try “Maximum compression”</button></p>
+        <p class="muted dl-need" id="rectoNeed" hidden></p>
         <button type="button" class="btn dl-go" id="dlGo" disabled>Download all</button>
+        <button type="button" class="btn l dl-share" id="dlShare" hidden>Share</button>
         <p class="muted dl-where" id="dlWhere" hidden></p>
       </div>
       <div class="zero"><span><span id="proofTitle">0 photos uploaded</span></span></div>
@@ -207,7 +210,7 @@
     <details><summary>How does PressGo shrink a PDF?</summary><p>Choose “PDF too big”, then the size it must stay under (1, 2, 5 or 10 MB). With <strong>Keep the text</strong>, only the photos inside are shrunk: the text stays sharp and selectable. With <strong>Maximum compression</strong>, each page becomes an image: it’s the lightest, but the text can no longer be copied. Password-protected PDFs can’t be shrunk. Your original PDF is never changed.</p></details>
     <details><summary>What’s a ZIP file?</summary><p>A single file that holds all your images, like an envelope. On a computer, double-click it to open it. Prefer separate files? Choose “Each image separately”.</p></details>
     <details><summary>Does my photo lose quality?</summary><p>We keep the best quality possible for the size you picked. Use “Compare”: if you can’t see a difference, nobody will. Your original files are never changed.</p></details>
-    <details><summary>Which option for what?</summary><p><strong>Photo too big</strong>: for an email or a site that rejects your photo. <strong>PDF too big</strong>: for a PDF that a site or an email rejects. <strong>Combine into one PDF</strong>: several PDFs and photos combined into one document, in the order you choose. <strong>Change format</strong>: JPG, PNG, WebP… A PDF becomes one image per page.</p></details>
+    <details><summary>Which option for what?</summary><p><strong>Photo too big</strong>: for an email or a site that rejects your photo. <strong>PDF too big</strong>: for a PDF that a site or an email rejects. <strong>Combine into one PDF</strong>: several PDFs and photos combined into one document, in the order you choose. <strong>Change format</strong>: JPG, PNG, WebP… A PDF becomes one image per page. <strong>Front &amp; back on one page</strong>: both sides of a card (ID, health card…) on a single page, as a PDF.</p></details>
     </div>
   </section>
 </main>

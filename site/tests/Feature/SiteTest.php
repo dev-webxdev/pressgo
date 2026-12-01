@@ -61,8 +61,8 @@ class SiteTest extends TestCase
     public function test_l_accueil_a_les_cinq_cas_et_l_appli(): void
     {
         $r = $this->get('/')->assertOk();
-        // schéma animé de l'accueil : les 5 cas, la boîte « Ton choix »
-        foreach (['iphone', 'mail', 'pdfsmall', 'pdf', 'other'] as $cas) {
+        // schéma animé de l'accueil : les 6 cas, la boîte « Ton choix »
+        foreach (['iphone', 'mail', 'pdfsmall', 'pdf', 'other', 'recto'] as $cas) {
             $r->assertSee('data-case="'.$cas.'"', false);
         }
         $r->assertSee('Clique sur ton cas')
@@ -86,6 +86,25 @@ class SiteTest extends TestCase
             ->assertSee('0 photo envoyée sur internet')
             ->assertSee('id="dlBar"', false)->assertSee('id="dlWarn"', false)
             ->assertSee('<script src="theme.js"></script>', false);
+    }
+
+    public function test_recto_verso_pivoter_et_partager(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('<button type="button" class="chip" data-case="recto"><i></i>Recto/verso sur une page</button>', false)
+            ->assertSee('id="rectoNeed"', false)
+            ->assertSee('id="dlShare" hidden>Partager</button>', false)
+            ->assertSee('<strong>Recto/verso sur une page</strong>', false);
+        $this->get('/en/')->assertOk()
+            ->assertSee('data-case="recto"><i></i>Front &amp; back on one page</button>', false)
+            ->assertSee('id="dlShare" hidden>Share</button>', false);
+        $app = file_get_contents(public_path('app.js'));
+        foreach (["id: 'recto'", 'buildRectoPdf(', 'data-rot=', "tr('Faire pivoter', 'Rotate')", 'navigator.canShare', 'navigator.share(', "'AbortError'"] as $bout) {
+            $this->assertStringContainsString($bout, $app);
+        }
+        $this->assertStringContainsString('export async function buildRectoPdf(', file_get_contents(public_path('pdf.js')));
+        $this->assertStringContainsString('setRotation(', file_get_contents(public_path('pdf-merge.js')));
+        $this->assertStringContainsString("id: 'recto'", file_get_contents(public_path('flux.js')));
     }
 
     public function test_pied_de_page_et_aide_windows(): void
@@ -162,7 +181,7 @@ class SiteTest extends TestCase
             ->assertDontSee('Papiers à scanner')
             ->assertSee('<strong>Mettre en un seul PDF</strong> : plusieurs PDF et photos réunis en un seul document', false)
             ->assertSee('Un PDF y devient une image par page.');
-        $this->assertSame(5, substr_count($this->get('/')->getContent(), 'class="chip" data-case='));
+        $this->assertSame(6, substr_count($this->get('/')->getContent(), 'class="chip" data-case='));
 
         // appli : libellés du cas, fusion avec pdf-lib (hébergé ici), pages en images avec pdf.js
         $app = file_get_contents(public_path('app.js'));

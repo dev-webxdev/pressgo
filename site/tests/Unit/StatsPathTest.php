@@ -17,6 +17,11 @@ class StatsPathTest extends TestCase
         $this->assertSame(['kind' => 'images', 'intent' => 'iphone', 'where' => 'site', 'n' => 12], Stats::parsePath('/images/iphone/site/12'));
         $this->assertSame(['kind' => 'images', 'intent' => 'pdf', 'where' => 'app', 'n' => 1000], Stats::parsePath('/images/pdf/app/5000'));
         $this->assertSame(['kind' => 'telechargement', 'method' => 'zip', 'where' => 'site'], Stats::parsePath('/telechargement/zip/site'));
+        // nouveaux : le choix « Recto/verso sur une page » et le partage depuis le téléphone
+        $this->assertSame(['kind' => 'images', 'intent' => 'recto', 'where' => 'site', 'n' => 2], Stats::parsePath('/images/recto/site/2'));
+        $this->assertSame(['kind' => 'telechargement', 'method' => 'partage', 'where' => 'site'], Stats::parsePath('/telechargement/partage/site'));
+        $this->assertSame('Recto/verso sur une page', Stats::INTENTS['recto']);
+        $this->assertArrayHasKey('partage', Stats::METHODS);
         foreach (['/test', '/', '/images/iphone/ailleurs/3', '/images/iphone/site/x', '/sites', '/app'] as $p) {
             $this->assertNull(Stats::parsePath($p), $p);
         }

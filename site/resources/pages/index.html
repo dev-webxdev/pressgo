@@ -53,20 +53,20 @@
       <circle class="pt-in" r="3.5" fill="#7c5cff"><animateMotion id="fluxPt" dur="1.6s" repeatCount="indefinite" path="M200 162 C 300 162, 330 190, 372 190"/></circle>
       <circle class="pt-out" r="3" fill="#ec4899"><animateMotion dur="1.4s" repeatCount="indefinite" path="M702 190 C 760 190, 790 190, 850 190"/></circle>
     </svg>
-    <p class="consigne" id="consigne">Clique sur ton cas <span class="main" aria-hidden="true">↓</span></p>
+    <p class="consigne" id="consigne"><span class="desk">Clique sur ton cas</span><span class="touch">Choisis ton cas</span> <span class="main" aria-hidden="true">↓</span></p>
     <div class="src" id="fluxSrc" role="group" aria-labelledby="consigne">
-      <button type="button" class="chip" data-case="iphone"><i></i>Photos iPhone (HEIC)</button>
+      <button type="button" class="chip" data-case="iphone"><i></i>Photos iPhone</button>
       <button type="button" class="chip" data-case="mail"><i></i>Photo trop lourde</button>
       <button type="button" class="chip" data-case="pdfsmall"><i></i>PDF trop lourd</button>
-      <button type="button" class="chip" data-case="pdf"><i></i>Fusionner des PDF</button>
-      <button type="button" class="chip" data-case="other"><i></i>PNG, WebP…</button>
+      <button type="button" class="chip" data-case="pdf"><i></i>Mettre en un seul PDF</button>
+      <button type="button" class="chip" data-case="other"><i></i>Changer le format</button>
     </div>
     <div class="centre" id="fluxCentre">
-      <div class="tete"><span>Ton choix</span><b id="fluxChoix">iPhone → JPG</b></div>
-      <label class="dz" for="pick" id="fluxDrop">
+      <div class="tete"><span id="fluxTete">Exemple</span><b id="fluxChoix">Photos iPhone</b></div>
+      <label class="dz" for="pick" id="fluxDrop" tabindex="0" role="button" aria-label="Choisir mes photos (ou les glisser ici)">
         <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="10" width="100%" height="100%"/></svg>
         <span class="up" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/></svg></span>
-        <b>Glisse tes photos ici</b><span class="desk">ou clique pour les choisir</span><span class="touch">Touche ici pour les choisir</span>
+        <b class="desk">Glisse tes photos ici</b><b class="touch">Touche ici pour choisir tes photos</b><span class="desk">ou clique pour les choisir</span>
       </label>
       <div class="prog-l"><i id="fluxProg"></i></div>
       <div class="row"><span id="fluxRegle">Format : <b>JPG</b></span><button type="button" class="lnk" id="fluxChange">Changer</button></div>
@@ -81,7 +81,7 @@
       <div class="sheet s1"><b id="fluxN1">photo-1.jpg</b><div class="ph"></div><div class="ln"></div><small id="fluxG">✓ prête</small></div>
       <div class="sheet s2"><b id="fluxN2">photo-2.jpg</b><div class="ph"></div><div class="ln"></div><small>✓ prête</small></div>
       <div class="sheet s3"><b id="fluxN3">photo-3.jpg</b><div class="ph"></div><div class="ln"></div><div class="ln short"></div><small>✓ prête</small></div>
-      <span class="badge-0">0 envoyée sur internet</span>
+      <span class="badge-0">0 photo envoyée sur internet</span>
     </div>
   </section>
 
@@ -89,7 +89,7 @@
     <aside class="cas" aria-label="Ton cas">
       <p class="t">Ton cas</p>
       <div class="cas-l" id="intents" role="radiogroup" aria-label="Ce que tu veux faire"></div>
-      <div class="win" id="winCard" data-web><b>PressGo sur ton PC</b><p>Même sans internet, en un clic.</p><a class="btn l sm" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Télécharger</a></div>
+      <div class="win" id="winCard" data-web><b>PressGo sur ton PC</b><p>Même sans internet, en un clic.</p><a class="btn l sm" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Télécharger</a><small class="win-help">Si Windows affiche « Windows a protégé votre ordinateur » : clique « Informations complémentaires », puis « Exécuter quand même ».</small></div>
     </aside>
   
     <section class="travail" id="tool">
@@ -126,7 +126,7 @@
         <svg class="cadre" aria-hidden="true"><rect x=".75" y=".75" rx="12" width="100%" height="100%"/></svg>
         <span class="drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
         <span class="drop-txt desk"><strong>Choisir mes photos</strong><small><span class="dz-sub">ou glisse-les ici (un dossier entier marche aussi)</span><span class="dz-kbd"> · <kbd class="mod">Ctrl</kbd>+<kbd>V</kbd> pour coller une capture</span></small></span>
-        <span class="drop-txt touch"><strong>Choisir mes photos</strong><small>Elles ne quittent pas ton appareil</small></span>
+        <span class="drop-txt touch"><strong>Choisir mes photos</strong><small>Ils ne quittent pas ton appareil</small></span>
       </label>
       <input id="pick" type="file" multiple accept="image/*,.heic,.heif" class="sr">
   
@@ -181,7 +181,7 @@
         <p class="muted dl-need" id="mergeNeed" hidden>Ajoute au moins un 2e fichier à fusionner. <button type="button" class="lnk" id="justSlim">Juste l’alléger ?</button></p>
         <p class="muted dl-need warn" id="dlWarn" hidden><span id="dlWarnTxt"></span> <button type="button" class="lnk" id="dlWarnMax">Essayer « Compression maximale »</button></p>
         <button type="button" class="btn dl-go" id="dlGo" disabled>Tout télécharger</button>
-        <p class="muted dl-where" id="dlWhere"></p>
+        <p class="muted dl-where" id="dlWhere" hidden></p>
       </div>
       <div class="zero"><span><span id="proofTitle">0 photo envoyée sur internet</span></span></div>
     </aside>
@@ -194,7 +194,7 @@
   </section>
 
   <section class="duo in">
-    <div class="box" id="windows" data-web><div><h3>PressGo sur ton PC</h3><p>Installe l'app Windows : elle s'ouvre d'un clic, sans navigateur, même sans internet. Gratuite.</p></div><a class="btn" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Windows <span class="fl" aria-hidden="true">→</span></a></div>
+    <div class="box" id="windows" data-web><div><h3>PressGo sur ton PC</h3><p>Installe l'app Windows : elle s'ouvre d'un clic, sans navigateur, même sans internet. Gratuite.</p><small class="win-help">Si Windows affiche « Windows a protégé votre ordinateur » : clique « Informations complémentaires », puis « Exécuter quand même ».</small></div><a class="btn" href="https://github.com/dev-webxdev/pressgo/releases/latest/download/PressGo_Setup.exe" rel="noopener">Windows <span class="fl" aria-hidden="true">→</span></a></div>
     <div class="box"><div><h3>Une idée, un souci ?</h3><p>Un bouton qui manque, une photo qui ne passe pas : dis-le-nous, on lit tout.</p></div><a class="btn l" href="contact.html">Écrire <span class="fl" aria-hidden="true">→</span></a></div>
   </section>
 
@@ -202,15 +202,15 @@
     <div><h2 id="faqTitle">Questions fréquentes</h2><p class="sub">Tout ce qu'on nous demande souvent.</p></div>
     <div class="faq-l">
     <!-- contenu:faq (sur le site, modifiable dans l'admin : Contenu du site) -->
-    <details><summary>C'est quoi, une photo « HEIC » ?</summary><p>C'est le format des photos d'iPhone. Il prend peu de place, mais beaucoup d'ordinateurs et de sites ne savent pas l'ouvrir. Choisis « Mes photos iPhone ne s'ouvrent pas » : elles deviennent des JPG, qui s'ouvrent partout.</p></details>
+    <details><summary>C'est quoi, une photo « HEIC » ?</summary><p>C'est le format des photos d'iPhone. Il prend peu de place, mais beaucoup d'ordinateurs et de sites ne savent pas l'ouvrir. Choisis « Photos iPhone » : elles deviennent des JPG, qui s'ouvrent partout.</p></details>
     <details><summary>Mes photos sont-elles envoyées quelque part ?</summary><p>Non. Tout se passe dans ton navigateur, sur ton appareil. Nos serveurs ne reçoivent jamais tes images ni tes PDF. Tu peux même couper internet après avoir ouvert la page.</p></details>
     <details><summary>Si j'actualise la page, je perds mes photos ?</summary><p>Non. PressGo garde une copie de tes photos <strong>sur ton appareil</strong> (jamais sur internet). Si tu actualises par erreur, clique sur « Reprendre » pour les retrouver. Le bouton « Tout effacer » retire aussi cette copie, et elle s'efface seule au bout de 7 jours.</p></details>
-    <details><summary>Où sont mes fichiers après le téléchargement ?</summary><p>Dans ton dossier « Téléchargements ». Avec l'app Windows, ce dossier s'ouvre tout seul quand c'est prêt.</p></details>
+    <details><summary>Où est mon fichier ?</summary><p>Sur ordinateur : dans ton dossier « Téléchargements » (avec l'app Windows, il s'ouvre tout seul). Sur iPhone : app Fichiers › Téléchargements. Sur Android : app Fichiers › Téléchargements.</p></details>
     <details><summary>Est-ce que PressGo compte quelque chose ?</summary><p>Seulement des chiffres anonymes, pour savoir si l'outil sert : une visite par jour, et combien d'images ont été converties ou de PDF allégés (par exemple « 12 photos iPhone » ou « 2 PDF trop lourds »). <strong>Jamais tes photos</strong>, ni leur nom, ni ton adresse, ni un identifiant. Pas de cookie. Le compteur utilisé est <a href="https://www.goatcounter.com" rel="noopener" target="_blank">GoatCounter</a>.</p><p class="count-row"><span id="countState" class="muted"></span> <button type="button" class="ghost sm" id="countBtn"></button></p></details>
     <details><summary>Comment PressGo allège-t-il un PDF ?</summary><p>Choisis « PDF trop lourd », puis le poids à ne pas dépasser (1, 2, 5 ou 10 Mo). Avec <strong>Garder le texte</strong>, seules les photos à l'intérieur sont allégées : le texte reste net et sélectionnable. Avec <strong>Compression maximale</strong>, chaque page devient une image : c'est le plus léger, mais le texte ne peut plus être copié. Les PDF protégés par un mot de passe ne peuvent pas être allégés. Ton PDF d'origine n'est jamais modifié.</p></details>
     <details><summary>C'est quoi un fichier ZIP ?</summary><p>Un seul fichier qui contient toutes tes images, comme une enveloppe. Sur ordinateur, double-clique dessus pour l'ouvrir. Tu préfères des fichiers séparés ? Choisis « Chaque image à part ».</p></details>
     <details><summary>Ma photo est-elle abîmée ?</summary><p>On garde la meilleure qualité possible pour le poids choisi. Utilise « Comparer » : si tu ne vois pas de différence, personne ne la verra. Tes fichiers d'origine ne sont jamais modifiés.</p></details>
-    <details><summary>Quel choix pour quoi ?</summary><p><strong>Photo trop lourde</strong> : pour un mail ou un site qui refuse ta photo. <strong>PDF trop lourd</strong> : pour un PDF qu'un site ou un mail refuse. <strong>Fusionner en un PDF</strong> : plusieurs PDF et photos réunis en un seul document, dans l'ordre que tu choisis. <strong>Changer le format</strong> : JPG, PNG, WebP… Un PDF y devient une image par page.</p></details>
+    <details><summary>Quel choix pour quoi ?</summary><p><strong>Photo trop lourde</strong> : pour un mail ou un site qui refuse ta photo. <strong>PDF trop lourd</strong> : pour un PDF qu'un site ou un mail refuse. <strong>Mettre en un seul PDF</strong> : plusieurs PDF et photos réunis en un seul document, dans l'ordre que tu choisis. <strong>Changer le format</strong> : JPG, PNG, WebP… Un PDF y devient une image par page.</p></details>
     <!-- /contenu:faq -->
     </div>
   </section>
@@ -218,8 +218,10 @@
 
 <footer class="site-foot">
   <div class="w foot-in"><span>PressGo est un outil <strong>webXdev</strong> : gratuit, sans pub et sans compte.</span>
-    <nav aria-label="webXdev"><a href="#">Tous les outils webXdev</a><a href="#">Pourquoi webXdev ?</a><a href="contact.html">Un bug ? Une idée ?</a></nav></div>
+    <nav aria-label="webXdev"><a href="https://webxdev.cloud/#outils" rel="noopener">Tous les outils webXdev</a><a href="https://webxdev.cloud/#pourquoi" rel="noopener">Pourquoi webXdev ?</a><a href="contact.html">Un bug ? Une idée ?</a></nav></div>
 </footer>
+
+<div class="dl-bar" id="dlBar" hidden><button type="button" class="btn" id="dlBarGo">Télécharger</button></div>
 
 <div class="drag-veil" id="dragVeil" hidden aria-hidden="true">
   <div class="drag-card">

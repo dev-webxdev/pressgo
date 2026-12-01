@@ -66,8 +66,13 @@ class SiteTest extends TestCase
             $r->assertSee('data-case="'.$cas.'"', false);
         }
         $r->assertSee('Clique sur ton cas')
-            ->assertSee('<label class="dz" for="pick" id="fluxDrop">', false)
-            ->assertSee('Ton choix')
+            // écran tactile : des consignes adaptées
+            ->assertSee('<span class="touch">Choisis ton cas</span>', false)
+            ->assertSee('Touche ici pour choisir tes photos')
+            // zone de dépôt atteignable au clavier, avec un nom
+            ->assertSee('<label class="dz" for="pick" id="fluxDrop" tabindex="0" role="button" aria-label="Choisir mes photos (ou les glisser ici)">', false)
+            // « Exemple » tant que rien n'est choisi
+            ->assertSee('<span id="fluxTete">Exemple</span>', false)
             // l'appli : liste des cas, zone de dépôt, liste, comparaison, résultat, téléchargement
             ->assertSee('id="intents"', false)
             ->assertSee('<label class="drop" id="drop" for="pick">', false)
@@ -79,7 +84,32 @@ class SiteTest extends TestCase
             ->assertSee('id="howZip"', false)->assertSee('id="howEach"', false)->assertSee('id="howPdf"', false)
             ->assertSee('id="dlGo"', false)
             ->assertSee('0 photo envoyée sur internet')
+            ->assertSee('id="dlBar"', false)->assertSee('id="dlWarn"', false)
             ->assertSee('<script src="theme.js"></script>', false);
+    }
+
+    public function test_pied_de_page_et_aide_windows(): void
+    {
+        foreach (['/', '/contact.html', '/en/', '/en/contact.html'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('href="https://webxdev.cloud/#outils"', false)
+                ->assertSee('href="https://webxdev.cloud/#pourquoi"', false)
+                ->assertDontSee('<a href="#">', false);
+        }
+        $this->get('/')->assertSee('clique « Informations complémentaires », puis « Exécuter quand même »', false);
+        $this->get('/en/')->assertSee('click “More info”, then “Run anyway”', false);
+    }
+
+    public function test_les_noms_des_choix_sont_les_memes_partout(): void
+    {
+        $html = $this->get('/')->getContent();
+        foreach (['Photos iPhone', 'Photo trop lourde', 'PDF trop lourd', 'Mettre en un seul PDF', 'Changer le format'] as $nom) {
+            $this->assertStringContainsString('<i></i>'.$nom.'</button>', $html);
+            $this->assertStringContainsString("'".$nom."'", file_get_contents(public_path('app.js')));
+            $this->assertStringContainsString("'".$nom."'", file_get_contents(public_path('flux.js')));
+        }
+        $this->assertStringNotContainsString('Mes photos iPhone ne s', $html);
+        $this->assertStringContainsString('<summary>Où est mon fichier ?</summary>', $html);
     }
 
     public function test_les_reperes_du_contenu_restent_dans_la_page(): void
@@ -128,15 +158,15 @@ class SiteTest extends TestCase
     {
         // accueil : le cas « Fusionner » (5 cas en tout) et la FAQ qui l'explique
         $this->get('/')->assertOk()
-            ->assertSee('<button type="button" class="chip" data-case="pdf"><i></i>Fusionner des PDF</button>', false)
+            ->assertSee('<button type="button" class="chip" data-case="pdf"><i></i>Mettre en un seul PDF</button>', false)
             ->assertDontSee('Papiers à scanner')
-            ->assertSee('<strong>Fusionner en un PDF</strong> : plusieurs PDF et photos réunis en un seul document', false)
+            ->assertSee('<strong>Mettre en un seul PDF</strong> : plusieurs PDF et photos réunis en un seul document', false)
             ->assertSee('Un PDF y devient une image par page.');
         $this->assertSame(5, substr_count($this->get('/')->getContent(), 'class="chip" data-case='));
 
         // appli : libellés du cas, fusion avec pdf-lib (hébergé ici), pages en images avec pdf.js
         $app = file_get_contents(public_path('app.js'));
-        foreach (["side: 'Fusionner en un PDF'", "small: 'PDF et photos'", "title: 'Réunir en un seul PDF'", "sub: 'Range les pages avec les flèches.'",
+        foreach (["side: 'Mettre en un seul PDF'", "small: 'PDF et photos'", "title: 'Mettre en un seul PDF'", "sub: 'Range les pages avec les flèches.'",
             "loadLib('./pdf-merge.js')", 'lib.pdfPages(', "'documents-fusionnes_'", '-page-${k + 1}', "'PDF → JPG, PNG'",
             "{ v: 0, label: 'Sans limite' }", "'Taille du PDF'", "'+ alléger si tu veux'", 'function scheduleMerge(', 'await shrinkPdf(new File([blob]',
             'lib.firstPage(it.file, 640)', "S.intent === 'pdf' && todo === 1", "'0 fichier envoyé sur internet'"] as $bout) {

@@ -1,6 +1,8 @@
 // Accueil : schéma animé « Flux » (les 5 cas à gauche, la boîte « Ton choix » au centre, les photos prêtes à droite),
 // apparitions douces au défilement et en-tête qui se floute. Rien n'est envoyé : c'est une simple démonstration.
 // Survol de la liste des cas : le défilement automatique se met en pause (rien ne bouge). Clic : on choisit ce cas.
+// Le défilement automatique s'arrête pour de bon au premier geste (clic, toucher, défilement, clavier) : il ne sert
+// qu'à montrer l'exemple (la boîte dit « Exemple » tant que rien n'est choisi).
 import { $, EN, tr } from './common.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,18 +10,18 @@ const NS = 'http://www.w3.org/2000/svg';
 const Y = [38, 100, 162, 224, 286];
 const path = (y) => `M200 ${y} C 320 ${y}, 330 190, 372 190`;
 export const CAS = [
-  { id: 'iphone', mot: 'envoyer', choix: 'iPhone → JPG', regle: 'Format : <b>JPG</b>', noms: ['IMG_2041.jpg', 'IMG_2042.jpg', 'IMG_2043.jpg'], g: '✓ HEIC → JPG' },
-  { id: 'mail', mot: 'envoyer', choix: 'Alléger', regle: 'Chaque photo : <b>moins de 1 Mo</b>', noms: ['vacances.jpg', 'plage.jpg', 'diner.jpg'], g: '✓ 8,4 Mo → 0,9 Mo' },
-  { id: 'pdfsmall', mot: 'déposer', choix: 'Alléger un PDF', regle: 'Le PDF fera : <b>moins de 2 Mo</b>', noms: ['dossier.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 Mo → 1,8 Mo' },
-  { id: 'pdf', mot: 'imprimer', choix: 'Fusionner en un PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['documents.pdf', 'page 2', 'page 3'], g: '✓ 3 fichiers → 1 PDF' },
+  { id: 'iphone', mot: 'envoyer', choix: 'Photos iPhone', regle: 'Format : <b>JPG</b>', noms: ['IMG_2041.jpg', 'IMG_2042.jpg', 'IMG_2043.jpg'], g: '✓ HEIC → JPG' },
+  { id: 'mail', mot: 'envoyer', choix: 'Photo trop lourde', regle: 'Chaque photo : <b>moins de 1 Mo</b>', noms: ['vacances.jpg', 'plage.jpg', 'diner.jpg'], g: '✓ 8,4 Mo → 0,9 Mo' },
+  { id: 'pdfsmall', mot: 'déposer', choix: 'PDF trop lourd', regle: 'Le PDF fera : <b>moins de 2 Mo</b>', noms: ['dossier.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 Mo → 1,8 Mo' },
+  { id: 'pdf', mot: 'imprimer', choix: 'Mettre en un seul PDF', regle: 'Résultat : <b>1 PDF</b>', noms: ['documents.pdf', 'page 2', 'page 3'], g: '✓ 3 fichiers → 1 PDF' },
   { id: 'other', mot: 'partager', choix: 'Changer le format', regle: 'Format : <b>JPG</b>', noms: ['logo.jpg', 'capture.jpg', 'icone.jpg'], g: '✓ PNG → JPG' },
 ];
 // Pages anglaises : mêmes cas, textes en anglais (le mot en couleur suit le titre anglais « ready to send »).
 const CAS_EN = {
-  iphone: { mot: 'send', choix: 'iPhone → JPG', regle: 'Format: <b>JPG</b>', g: '✓ HEIC → JPG' },
-  mail: { mot: 'send', choix: 'Shrink', regle: 'Each photo: <b>under 1 MB</b>', noms: ['holiday.jpg', 'beach.jpg', 'dinner.jpg'], g: '✓ 8.4 MB → 0.9 MB' },
-  pdfsmall: { mot: 'upload', choix: 'Shrink a PDF', regle: 'The PDF will be: <b>under 2 MB</b>', noms: ['application.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 MB → 1.8 MB' },
-  pdf: { mot: 'print', choix: 'Merge into one PDF', regle: 'Result: <b>1 PDF</b>', g: '✓ 3 files → 1 PDF' },
+  iphone: { mot: 'send', choix: 'iPhone photos', regle: 'Format: <b>JPG</b>', g: '✓ HEIC → JPG' },
+  mail: { mot: 'send', choix: 'Photo too big', regle: 'Each photo: <b>under 1 MB</b>', noms: ['holiday.jpg', 'beach.jpg', 'dinner.jpg'], g: '✓ 8.4 MB → 0.9 MB' },
+  pdfsmall: { mot: 'upload', choix: 'PDF too big', regle: 'The PDF will be: <b>under 2 MB</b>', noms: ['application.pdf', 'page-2.pdf', 'page-3.pdf'], g: '✓ 9 MB → 1.8 MB' },
+  pdf: { mot: 'print', choix: 'Combine into one PDF', regle: 'Result: <b>1 PDF</b>', g: '✓ 3 files → 1 PDF' },
   other: { mot: 'share', choix: 'Change format', regle: 'Format: <b>JPG</b>', noms: ['logo.jpg', 'screenshot.jpg', 'icon.jpg'] },
 };
 if (EN) CAS.forEach((c) => Object.assign(c, CAS_EN[c.id]));
@@ -65,7 +67,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     if (!MOTS.has(mot.textContent.trim())) mot = null; // titre personnalisé : on n'y touche pas
   }
 
-  let cur = -1, timer = 0, paused = false, shown = true, hold = false, apercu = false, motTimer = 0, outTimer = 0;
+  let cur = -1, timer = 0, paused = false, shown = true, hold = false, apercu = false, motTimer = 0, outTimer = 0, stopped = false;
   let lot = [], debut = 0; // vraies photos déposées, et la première affichée sur les fiches
   /** Fiches de droite : jusqu'à 3 vraies photos à partir de « debut » (la 1re sur la fiche de devant). */
   function remplir() {
@@ -120,7 +122,18 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     }, reduce ? 0 : 1100); // même rythme avec ou sans les vraies photos
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
-  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && !stopped && !hold && shown && !document.hidden) timer = setInterval(suivant, 3600); }
+  // premier geste : plus de défilement automatique (un seul cas surligné, rien ne bouge sous le doigt)
+  const y0 = scrollY;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true; auto();
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, stop, true);
+    removeEventListener('scroll', onScrollStop);
+  };
+  const onScrollStop = () => { if (Math.abs(scrollY - y0) > 40) stop(); };
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, stop, { capture: true, passive: true });
+  addEventListener('scroll', onScrollStop, { passive: true });
   // survol des cas ou de la boîte : simple pause (rien ne bouge, rien ne se décale)
   for (const el of [$('#fluxSrc'), $('#fluxCentre')]) {
     el.addEventListener('mouseenter', () => { paused = true; auto(); });
@@ -129,8 +142,13 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     el.addEventListener('focusout', () => { paused = false; auto(); });
   }
   document.addEventListener('visibilitychange', auto);
-  chips.forEach((ch, k) => ch.addEventListener('click', () => { choisir(k); onPick(CAS[k].id); }));
-  $('#fluxDrop').addEventListener('click', () => onDropClick(CAS[Math.max(0, cur)].id));
+  chips.forEach((ch, k) => ch.addEventListener('click', () => { choisir(k); mine(); onPick(CAS[k].id); }));
+  const drop = $('#fluxDrop');
+  drop.addEventListener('click', () => onDropClick(CAS[Math.max(0, cur)].id));
+  // zone de dépôt au clavier : Entrée ou Espace ouvre la fenêtre de choix (comme un bouton)
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop.click(); } });
+  /** Un cas a vraiment été choisi : la boîte dit « Ton choix » au lieu de « Exemple ». */
+  function mine() { stop(); const t = $('#fluxTete'); if (t) t.textContent = tr('Ton choix', 'Your choice'); }
   $('#fluxChange').addEventListener('click', () => onPick(CAS[Math.max(0, cur)].id));
 
   /** Affiche un cas précis (ex. le dernier choisi) sans attendre le défilement. */
@@ -138,6 +156,8 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
   show(CAS[0].id); auto();
   return {
     show,
+    /** Le cas choisi par la personne (affiché, plus d'exemple). */
+    chosen(id) { show(id); mine(); },
     visible(on) { shown = on; auto(); },
     /** Photos déposées sur l'accueil : la boîte du centre propose les choix, l'animation s'arrête. */
     ask(on) { hold = on; $('#fluxCentre').classList.toggle('asking', on); auto(); },

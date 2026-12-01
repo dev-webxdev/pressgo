@@ -1,5 +1,5 @@
 // PressGo (webXdev). 100 % sur l'appareil : le serveur ne sert que des fichiers statiques.
-// Le même code tourne dans l'app Windows (Tauri) : APP = true, les fichiers vont alors directement dans « Téléchargements ».
+// Le même code tourne dans l'app Windows (Tauri) : APP = true, les fichiers vont alors directement dans « Téléchargements ».
 import { buildZip } from './zip.js';
 import { buildPdf, buildRectoPdf } from './pdf.js';
 import { readTakenDate, dateForName, withTakenDate, cleanJpeg } from './exif.js';
@@ -8,18 +8,18 @@ import * as store from './store.js';
 import * as stats from './stats.js';
 import { $, esc, APP, EN, tr, toast } from './common.js';
 import { initFlux, initReveal } from './flux.js';
-// Photos gardées sur l'appareil (voir « Ne pas perdre ses photos » plus bas).
+// Photos gardées sur l'appareil (voir « Ne pas perdre ses photos » plus bas).
 const stored = new Set();
-let pendingSaved = null; // photos d'une ancienne séance, en attente de « Oui » / « Non » sur la bannière
+let pendingSaved = null; // photos d'une ancienne séance, en attente de « Oui » / « Non » sur la bannière
 let persistOK = false, unsaved = false, syncTimer, syncChain = Promise.resolve();
 
-// Poids en unités décimales, comme les sites qui fixent une limite (« 500 Ko » = 500 000 octets).
+// Poids en unités décimales, comme les sites qui fixent une limite (« 500 Ko » = 500 000 octets).
 // On vise 97 % de la limite : une petite marge si le site compte autrement (1 Ko = 1024 octets).
 const MB = 1e6;
 const aim = (bytes) => Math.floor(bytes * 0.97);
 const HEIC_LIB = new URL('./heic2any.min.js', import.meta.url).href; // heic2any 0.0.4 (MIT), hébergé avec le site : marche hors ligne
 
-// side / small : la liste « Ton cas » ; crumb : le fil d'Ariane de l'en-tête ; title / sub : le haut de l'appli.
+// side / small : la liste « Ton cas » ; crumb : le fil d'Ariane de l'en-tête ; title / sub : le haut de l'appli.
 const INTENTS = [
   { id: 'iphone', side: 'Photos iPhone', small: 'HEIC → JPG', crumb: 'Photos iPhone', title: 'Photos iPhone',
     sub: 'En JPG, pour qu’elles s’ouvrent partout.', type: 'image/jpeg', q: 0.9, maxW: 0, size: 0 },
@@ -40,7 +40,7 @@ const FMT_HINT = { 'image/jpeg': 'JPG : pour les photos, s’ouvre partout.', 'i
 const isTouch = matchMedia('(hover:none) and (pointer:coarse)').matches;
 const SIZES = [{ v: 0.5, label: '500 Ko' }, { v: 1, label: '1 Mo' }, { v: 2, label: '2 Mo' }, { v: 5, label: '5 Mo' }, { v: 0, label: 'Pas de limite' }];
 const PDF_SIZES = [{ v: 1, label: '1 Mo' }, { v: 2, label: '2 Mo' }, { v: 5, label: '5 Mo' }, { v: 10, label: '10 Mo' }];
-const MERGE_SIZES = [{ v: 0, label: 'Sans limite' }, ...PDF_SIZES]; // « Fusionner » : alléger le PDF final, si on veut
+const MERGE_SIZES = [{ v: 0, label: 'Sans limite' }, ...PDF_SIZES]; // « Fusionner » : alléger le PDF final, si on veut
 const METHODS = [
   { id: 'text', label: 'Garder le texte', hint: 'Le texte reste sélectionnable : seules les photos à l’intérieur sont allégées. Le bon choix la plupart du temps.' },
   { id: 'max', label: 'Compression maximale', hint: 'Attention : chaque page devient une image. Le texte ne pourra plus être sélectionné ni copié. Idéal pour des scans très lourds.' },
@@ -86,10 +86,10 @@ function loadSettings() { try { return JSON.parse(localStorage.getItem('wx-conve
 function saveSettings() { try { localStorage.setItem('wx-convert', JSON.stringify(S)); } catch { /* navigation privée */ } }
 
 // ---------- Utilitaires ----------
-const fmtSize = (b) => (b >= 995e3 ? (b / MB).toFixed(1).replace('.', tr(',', '.')) + tr(' Mo', ' MB') : (b ? Math.max(1, Math.round(b / 1000)) : 0) + tr(' Ko', ' KB'));
-/** Limite choisie, en toutes lettres : « 500 Ko », « 2 Mo ». */
+const fmtSize = (b) => (!b ? tr('0 octet', '0 bytes') : b >= 995e3 ? (b / MB).toFixed(1).replace('.', tr(',', '.')) + tr(' Mo', ' MB') : Math.max(1, Math.round(b / 1000)) + tr(' Ko', ' KB'));
+/** Limite choisie, en toutes lettres : « 500 Ko », « 2 Mo ». */
 const fmtLimit = (v) => (v < 1 ? `${v * 1000}${tr(' Ko', ' KB')}` : `${String(v).replace('.', tr(',', '.'))}${tr(' Mo', ' MB')}`);
-/** « 12 % » en français, « 12% » en anglais. */
+/** « 12 % » en français, « 12% » en anglais. */
 const pct = (n) => n + tr(' %', '%');
 const isHeic = (f) => /image\/hei[cf]/.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 const srcLabel = (f) => LABEL[f.type] || (isHeic(f) ? 'HEIC' : (f.name.split('.').pop() || '?').toUpperCase());
@@ -97,8 +97,8 @@ const stem = (n) => n.replace(/\.[^.]+$/, '');
 const slug = (s) => (s || 'images').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_') || 'images';
 const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isImage = (f) => f.type.startsWith('image/') || isHeic(f);
-// Choix « PDF trop lourd » : la liste ne traite que les PDF. Un PDF dans les autres choix :
-// « Fusionner en un PDF » (ou format PDF) → ses pages s'ajoutent au PDF final ; « Changer le format » → une image par page.
+// Choix « PDF trop lourd » : la liste ne traite que les PDF. Un PDF dans les autres choix :
+// « Fusionner en un PDF » (ou format PDF) → ses pages s'ajoutent au PDF final ; « Changer le format » → une image par page.
 const pdfMode = () => S.intent === 'pdfsmall';
 const mergeMode = () => !pdfMode() && currentOpts().out === 'application/pdf';
 /** Ce qu'on fait d'un PDF avec le choix actuel : 'slim', 'merge', 'pages' ou null (pas pour ce choix). */
@@ -157,9 +157,9 @@ async function runConvert(blob, opts) {
 const pdfFail = (code) => Object.assign(new Error(code), { code });
 const PDF_ERRORS = {
   locked: 'Ce PDF demande un mot de passe pour s’ouvrir : on ne peut pas le lire. Ouvre-le avec ton mot de passe, enregistre une copie sans mot de passe, puis réessaie.',
-  restricted: 'Ce PDF est verrouillé contre les modifications : « Garder le texte » ne peut pas l’alléger.',
+  restricted: 'Ce PDF est verrouillé contre les modifications : « Garder le texte » ne peut pas l’alléger.',
   broken: 'Ce PDF est abîmé ou incomplet : on n’arrive pas à le lire. Essaie de l’enregistrer à nouveau depuis le logiciel qui l’a créé.',
-  notpdf: 'Ce n’est pas un vrai PDF : le fichier porte le nom « .pdf », mais c’est un autre type de fichier.',
+  notpdf: 'Ce n’est pas un vrai PDF : le fichier porte le nom « .pdf », mais c’est un autre type de fichier.',
   empty: 'Ce fichier est vide (0 octet). Choisis-en un autre.',
   offline: 'Pour lire les PDF, la page a besoin d’internet la toute première fois. Reconnecte-toi puis réessaie.',
   fail: 'Ce PDF n’a pas pu être allégé (il est peut-être trop gros pour cet appareil). Essaie l’autre méthode, ou dis-le-nous.',
@@ -211,7 +211,7 @@ async function shrinkPdf(file, o, onProgress) {
   if (useWorkers) return slimInWorker(file, o.maxBytes, onProgress);
   return (await load('./pdf-slim.js')).slimPdf(new Uint8Array(await file.arrayBuffer()), { maxBytes: o.maxBytes, onProgress });
 }
-const of = tr('sur', 'of'); // « 3 sur 10 », « 3 of 10 »
+const of = tr('sur', 'of'); // « 3 sur 10 », « 3 of 10 »
 const progressText = (p) => (p.step === 'scan' ? `${tr('Lecture… page', 'Reading… page')} ${p.k} ${of} ${p.n}`
   : p.step === 'img' ? `Photo ${p.k} ${of} ${p.n}` : p.step === 'page' ? `Page ${p.k} ${of} ${p.n}` : tr('Finalisation…', 'Finishing…'))
   + (p.pass > 1 && p.step !== 'scan' ? ` · ${tr('essai', 'try')} ${p.pass}` : '');
@@ -239,13 +239,16 @@ async function decodedSource(item) {
 const items = [];
 // Image retirée : sa conversion en cours est ignorée et ses aperçus sont libérés.
 function forget(it) { it.gen = -1; [it.beforeUrl, it.afterUrl, it.prevUrl, it.turnUrl].forEach((u) => u && URL.revokeObjectURL(u)); }
+// Écran tactile (pas de survol) : la miniature de la page 1 est faite tout de suite, un PDF à la fois.
+const noHover = () => isTouch || matchMedia('(hover:none)').matches;
+function autoPreview(it) { if (noHover() && !it.prevUrl && !it.prevFail) oneAtATime(() => (items.includes(it) ? pdfPreview(it) : null)); }
 // Aperçu d'un PDF : la page 1 seulement, rendue au premier survol, puis gardée (et montrée en miniature dans sa ligne).
 function pdfPreview(it) {
   it.prev ||= loadLib('./pdf-raster.js').then((lib) => lib.firstPage(it.file, 640)).then((r) => {
     it.prevUrl = URL.createObjectURL(r.blob); it.prevPages = r.pages;
     if (items.includes(it)) renderItem(it);
     return it.prevUrl;
-  }).catch(() => { it.prevFail = true; return null; }); // protégé ou illisible : on garde l'étiquette « PDF »
+  }).catch(() => { it.prevFail = true; return null; }); // protégé ou illisible : on garde l'étiquette « PDF »
   return it.prev;
 }
 let seq = 0, gen = 0;
@@ -272,7 +275,7 @@ async function processPdf(it) {
   };
   try {
     if (!it.file.size) throw pdfFail('empty');
-    // « Compression maximale » d'un PDF déjà sous la limite : on n'y touche pas (le texte resterait une image pour rien).
+    // « Compression maximale » d'un PDF déjà sous la limite : on n'y touche pas (le texte resterait une image pour rien).
     const r = o.method === 'max' && it.file.size <= o.target ? { blob: it.file, pages: await pageCount(it.file) } : await shrinkPdf(it.file, o, onProgress);
     if (myGen !== it.gen) return;
     // Pas plus léger (ou à peine, moins de 1 %) : on garde le fichier d'origine.
@@ -281,6 +284,7 @@ async function processPdf(it) {
     it.out = { blob: same ? it.file : r.blob, type: 'application/pdf', pages: r.pages, images: r.images, same, method: o.method, target: o.target,
       reached: size <= o.target, under: it.file.size <= o.target };
     it.status = 'done';
+    autoPreview(it);
   } catch (err) {
     if (myGen !== it.gen) return;
     it.status = 'err';
@@ -293,12 +297,12 @@ async function processPdf(it) {
 }
 /** Nombre de pages (pdf.js), pour un PDF gardé tel quel. */
 const pageCount = (file) => loadLib('./pdf-raster.js').then((lib) => lib.countPages(file));
-// pdf-lib ne lit pas les PDF chiffrés. pdf.js dit s'il faut un mot de passe pour l'ouvrir (« locked »)
-// ou s'il est seulement verrouillé contre les modifications (« restricted ») : celui-là s'ouvre et s'affiche normalement.
+// pdf-lib ne lit pas les PDF chiffrés. pdf.js dit s'il faut un mot de passe pour l'ouvrir (« locked »)
+// ou s'il est seulement verrouillé contre les modifications (« restricted ») : celui-là s'ouvre et s'affiche normalement.
 async function whyEncrypted(file) {
   try { return (await (await loadLib('./pdf-raster.js')).needsPassword(file)) ? 'locked' : 'restricted'; } catch { return 'locked'; }
 }
-// « Fusionner en un PDF » : on vérifie seulement que le PDF se lit, et on compte ses pages.
+// « Fusionner en un PDF » : on vérifie seulement que le PDF se lit, et on compte ses pages.
 // PDF verrouillé contre les modifications (sans mot de passe à l'ouverture) : ses pages sont ajoutées en images.
 async function mergeItem(it) {
   const myGen = it.gen;
@@ -314,6 +318,7 @@ async function mergeItem(it) {
     if (myGen !== it.gen) return;
     it.out = { blob: flat || it.file, type: 'application/pdf', pages, merge: true, flat: !!flat };
     it.status = 'done';
+    autoPreview(it);
   } catch (err) {
     if (myGen !== it.gen) return;
     it.status = 'err';
@@ -322,7 +327,7 @@ async function mergeItem(it) {
   }
   renderItem(it); refreshTotals();
 }
-// « Changer le format » : chaque page devient une image au format choisi.
+// « Changer le format » : chaque page devient une image au format choisi.
 async function pagesItem(it) {
   const myGen = it.gen, o = currentOpts();
   try {
@@ -361,7 +366,7 @@ async function processItem(it) {
   try {
     if (!it.file.size) throw pdfFail('empty');
     const o = currentOpts(), slim = S.intent === 'mail';
-    // « Photo trop lourde » : un JPG déjà sous la limite est gardé tel quel (seules ses infos cachées, dont le lieu, sont retirées).
+    // « Photo trop lourde » : un JPG déjà sous la limite est gardé tel quel (seules ses infos cachées, dont le lieu, sont retirées).
     let kept = slim && isJpeg(it.file) && it.file.size <= o.target ? await cleanJpeg(it.file) : null;
     const src = await decodedSource(it);
     if (myGen !== it.gen) return;
@@ -384,6 +389,7 @@ async function processItem(it) {
     it.errCode = err.code === 'empty' ? 'empty' : /HEIC/.test(err.message || '') ? 'offline' : 'unreadable';
     it.error = err.code === 'empty' ? PDF_ERRORS.empty : it.errCode === 'offline'
       ? tr('Pour lire les photos iPhone, la page a besoin d’internet la toute première fois. Reconnecte-toi puis réessaie.', 'To read iPhone photos, the page needs internet the very first time. Reconnect, then try again.')
+      : isHeic(it.file) ? tr('Cette photo iPhone (HEIC) n’a pas pu être lue : elle est peut-être abîmée. Essaie avec une photo JPG ou PNG.', 'This iPhone photo (HEIC) couldn’t be read: it may be damaged. Try a JPG or PNG photo.')
       : tr('Ce fichier n’est pas une image que ton navigateur sait lire (RAW, PSD, fichier abîmé…). Essaie avec une photo JPG, PNG ou HEIC.', 'This file isn’t an image your browser can read (RAW, PSD, damaged file…). Try a JPG, PNG or HEIC photo.');
   }
   renderItem(it); refreshTotals();
@@ -394,13 +400,13 @@ async function processItem(it) {
 const fileKey = (f) => `${f.name.toLowerCase()}|${f.size}|${f.lastModified}`;
 
 /**
- * Ajoute des fichiers à la liste. opts.restored : liste reprise (« Reprendre ») ; opts.fresh : une ancienne liste vient
+ * Ajoute des fichiers à la liste. opts.restored : liste reprise (« Reprendre ») ; opts.fresh : une ancienne liste vient
  * d'être remplacée (dépôt depuis l'accueil).
  */
 async function addFiles(list, opts = {}) {
-  // Des PDF déposés (sans image) alors que le choix actuel ne sait rien en faire : on passe tout seul sur « PDF trop lourd ».
+  // Des PDF déposés (sans image) alors que le choix actuel ne sait rien en faire : on passe tout seul sur « PDF trop lourd ».
   let switched = false;
-  if (!opts.restored && !pdfRole() && list.some((x) => isPdf(x.file)) && !list.some((x) => isImage(x.file))) {
+  if (!opts.restored && !pdfRole() && list.some((x) => isPdf(x.file)) && !list.some((x) => isImage(x.file)) && !items.some((i) => !i.pdf && fits(i))) {
     const it = INTENTS.find((i) => i.id === 'pdfsmall');
     S.intent = it.id; S.size = it.size; S.manual = false; switched = true; changed();
   }
@@ -431,7 +437,7 @@ async function addFiles(list, opts = {}) {
   }
   unsaved = true;
   renderList();
-  // des fichiers ajoutés : on passe sur l'appli (une liste reprise : c'est « Reprendre » qui ouvre l'appli)
+  // des fichiers ajoutés : on passe sur l'appli (une liste reprise : c'est « Reprendre » qui ouvre l'appli)
   if (!opts.restored) setView(true);
   queue.push(...accepted.filter(fits)); pump();
   if (opts.restored) { if (!selected) select(accepted[0]); return; }
@@ -442,14 +448,17 @@ async function addFiles(list, opts = {}) {
   if (dupesSame) extras.push(tr(`${dupesSame} doublon${s(dupesSame)} ignoré${s(dupesSame)}`, `${dupesSame} duplicate${s(dupesSame)} skipped`));
   if (ignored) extras.push(tr(`${plural(ignored, 'fichier')} ignoré${s(ignored)} : pas une image ni un PDF`, `${ignored} file${s(ignored)} skipped: not an image or a PDF`));
   let main, kind = 'ok';
+  // fichiers vides : ils restent dans la liste (marqués « Fichier vide ») mais ne sont pas comptés comme ajoutés
+  const full = (i) => i.file.size > 0, empty = accepted.filter((i) => !full(i)).length;
+  if (empty) extras.push(tr(`${plural(empty, 'fichier')} vide${s(empty)}`, `${empty} empty file${s(empty)}`));
   if (pdfMode()) {
-    const n = accepted.filter(fits).length, off = accepted.length - n;
+    const n = accepted.filter((i) => fits(i) && full(i)).length, off = accepted.filter((i) => !fits(i)).length;
     main = n ? tr(`${n} PDF ajouté${s(n)}`, `${n} PDF${s(n)} added`) : tr('Aucun PDF ajouté', 'No PDF added');
-    if (switched) extras.push(tr('on est passé sur « PDF trop lourd »', 'we switched to “PDF too big”'));
+    if (switched) extras.push(tr('on est passé sur « PDF trop lourd »', 'we switched to “PDF too big”'));
     if (off) extras.push(tr(`${off > 1 ? `${off} images mises` : '1 image mise'} de côté`, `${off > 1 ? `${off} images` : '1 image'} set aside`));
     if (switched || off) kind = 'info';
   } else {
-    const imgs = accepted.filter((i) => fits(i) && !i.pdf).length, pdfsIn = accepted.filter((i) => fits(i) && i.pdf).length;
+    const imgs = accepted.filter((i) => fits(i) && !i.pdf && full(i)).length, pdfsIn = accepted.filter((i) => fits(i) && i.pdf && full(i)).length;
     const what = S.manual ? 'image' : 'photo';
     main = pdfsIn ? (imgs ? tr(`${imgs + pdfsIn} fichiers ajoutés`, `${imgs + pdfsIn} files added`) : tr(`${pdfsIn} PDF ajouté${s(pdfsIn)}`, `${pdfsIn} PDF${s(pdfsIn)} added`))
       : imgs ? tr(`${plural(imgs, what)} ajoutée${s(imgs)}`, `${imgs} ${what}${s(imgs)} added`) : tr('Rien d’ajouté', 'Nothing added');
@@ -462,7 +471,7 @@ async function addFiles(list, opts = {}) {
     if (offPdf) extras.push(tr(`${offPdf} PDF mis de côté`, `${offPdf} PDF${s(offPdf)} set aside`));
     if (notHeic || offPdf) kind = 'info';
   }
-  if (dupesSame || ignored) kind = 'info';
+  if (dupesSame || ignored || empty) kind = 'info';
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   toast((opts.fresh ? tr('Nouvelle liste : ', 'New list: ') + main.charAt(0).toLowerCase() + main.slice(1) : main) + extras.map((e) => '. ' + cap(e)).join('') + '.', kind);
   if (!selected) select(accepted.find(fits));
@@ -478,8 +487,8 @@ function reconvertAll() {
 }
 
 // ---------- Accueil / appli ----------
-// Une seule page : l'accueil (schéma animé, questions…) ou l'appli (« #outil »), affichée dès qu'un cas est choisi
-// ou que des fichiers sont ajoutés. Le bouton « Retour » du navigateur ramène à l'accueil, sans rien perdre.
+// Une seule page : l'accueil (schéma animé, questions…) ou l'appli (« #outil »), affichée dès qu'un cas est choisi
+// ou que des fichiers sont ajoutés. Le bouton « Retour » du navigateur ramène à l'accueil, sans rien perdre.
 let flux = null;
 function setView(app, { replace = false, push = true } = {}) {
   const was = document.body.classList.contains('mode-app');
@@ -488,9 +497,17 @@ function setView(app, { replace = false, push = true } = {}) {
   void replace; void push; // plus de changement d'adresse : tout se passe sur l'accueil
   // outil ouvert : la page reste en haut (titre + outil juste dessous), sans descendre
   if (app && !was && scrollY > 0) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  // retour à l'accueil (logo, bouton Retour) avec une liste en cours : le bandeau « Reprendre » la propose
+  // retour à l'accueil (logo, bouton Retour) avec une liste en cours : le bandeau « Reprendre » la propose
   if (!app) showResume();
-  else requestAnimationFrame(casEdge);
+  else requestAnimationFrame(() => { centerCas(); casEdge(); });
+}
+/** Téléphone : la pastille du cas choisi est ramenée au milieu de la rangée (défilement horizontal seulement). */
+function centerCas() {
+  const row = document.querySelector('aside.cas'), b = row.querySelector('.cas-b[aria-checked="true"]');
+  if (!b || row.scrollWidth <= row.clientWidth + 1) return;
+  const r = row.getBoundingClientRect(), k = b.getBoundingClientRect();
+  if (!r.width) return; // appli cachée (accueil)
+  row.scrollTo({ left: row.scrollLeft + (k.left - r.left) - (r.width - k.width) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /** Rangée des cas coupée sur téléphone : un fondu sur le bord droit montre qu'on peut la faire défiler (sauf tout au bout). */
 function casEdge() {
@@ -499,7 +516,7 @@ function casEdge() {
 }
 /**
  * Fichiers déposés ou choisis depuis l'accueil : on repart d'une liste neuve. L'ancienne liste (en cours, ou gardée
- * d'une séance précédente et proposée par « Reprendre ») est remplacée. Retourne true s'il y en avait une.
+ * d'une séance précédente et proposée par « Reprendre ») est remplacée. Retourne true s'il y en avait une.
  */
 function startFresh() {
   const had = items.length > 0 || !!pendingSaved;
@@ -516,14 +533,16 @@ const onHome = () => !document.body.classList.contains('mode-app');
 /** Fichiers reçus (choix, glisser-déposer, coller) : sur l'accueil on demande quoi en faire, dans l'appli on ajoute. */
 function intake(list) {
   if (!onHome()) return addFiles(list);
-  const ok = (list || []).filter((x) => x && x.file && (isImage(x.file) || isPdf(x.file)));
+  const ok = (list || []).filter((x) => x && x.file && x.file.size > 0 && (isImage(x.file) || isPdf(x.file)));
   if (!ok.length) return addFiles(list); // rien d'utilisable : l'appli affiche son message habituel
   pendingHome.push(...list.filter((x) => x && x.file)); // les fichiers non pris en charge suivent : le message les comptera
   askHome();
   return 'asked';
 }
 function askHome() {
-  const files = pendingHome.map((x) => x.file).filter((f) => isImage(f) || isPdf(f)), n = files.length;
+  // comme l'appli : un fichier en double (même nom, poids et date) ou vide ne compte pas
+  const keys = new Set();
+  const files = pendingHome.map((x) => x.file).filter((f) => (isImage(f) || isPdf(f)) && f.size > 0 && !keys.has(fileKey(f)) && keys.add(fileKey(f))), n = files.length;
   const pdfs = files.filter(isPdf).length, heic = files.some(isHeic);
   const nom = pdfs === n ? (EN && n > 1 ? 'PDFs' : 'PDF') : pdfs ? tr('fichiers', 'files') : 'photo' + (n > 1 ? 's' : '');
   $('#askCount').textContent = `${n} ${nom}`;
@@ -532,7 +551,7 @@ function askHome() {
   if (EN) $('#askVerb').textContent = ' added';
   // miniatures (6 au plus) ; HEIC et PDF : une étiquette, le navigateur ne sait pas toujours les afficher
   thumbUrls.forEach((u) => URL.revokeObjectURL(u)); thumbUrls = [];
-  const nb = n > 6 ? 5 : 6; // 5 miniatures + « +N » au-delà de 6 : tout tient sur une ligne
+  const nb = n > 6 ? 5 : 6; // 5 miniatures + « +N » au-delà de 6 : tout tient sur une ligne
   $('#askThumbs').innerHTML = files.slice(0, nb).map((f) => {
     if (isPdf(f)) return '<span>PDF</span>';
     if (isHeic(f)) return '<span>HEIC</span>';
@@ -565,7 +584,7 @@ function closeAsk() { $('#homeAsk').hidden = true; flux.ask(false); flux.preview
 function chooseHome(id) {
   const list = pendingHome.splice(0);
   closeAsk();
-  // des PDF à « Changer le format » : on en fait des images (JPG si le format retenu était PDF)
+  // des PDF à « Changer le format » : on en fait des images (JPG si le format retenu était PDF)
   if (id === 'other' && list.filter((x) => isImage(x.file) || isPdf(x.file)).every((x) => isPdf(x.file)) && S.fmt === 'application/pdf') { S.fmt = 'image/jpeg'; if (S.intent === 'other') changed(); }
   // un dépôt depuis l'accueil commence toujours une liste neuve (sinon une fusion reprenait les anciens fichiers)
   const fresh = list.length ? startFresh() : false;
@@ -611,7 +630,7 @@ function backHome() {
 
 function openCase(id) {
   const it = INTENTS.find((i) => i.id === id);
-  flux?.chosen(id); // l'accueil montrera ce choix (« Ton choix ») au lieu de l'exemple
+  flux?.chosen(id); // l'accueil montrera ce choix (« Ton choix ») au lieu de l'exemple
   if (it && S.intent !== id) { S.intent = it.id; S.size = it.size; S.manual = !!it.manual; changed(); }
 }
 
@@ -623,23 +642,23 @@ function renderIntents() {
   $('#taskTitle').textContent = cur.title;
   $('#crumb').textContent = cur.crumb;
   const pdfIn = !!cur.pdfIn;
-  $('#taskSub').textContent = pdfIn && S.pdfMethod === 'max' ? cur.subMax : cur.sub;
+  renderSub();
   $('#sizeRow').hidden = !cur.sizeRow;
   const mergeCase = cur.id === 'pdf';
   $('#sizeLbl').textContent = mergeCase ? tr('Taille du PDF', 'PDF size') : pdfIn ? tr('Le PDF fera moins de', 'The PDF will be under')
     : S.manual ? tr('Chaque image fera moins de', 'Each image will be under') : tr('Chaque photo fera moins de', 'Each photo will be under');
-  // Mode iPhone sur ordinateur : la fenêtre « Ouvrir » montre d'abord les photos iPhone (HEIC).
-  // On peut toujours choisir « Tous les fichiers » en bas de la fenêtre. Sur téléphone, on ne filtre pas :
+  // Mode iPhone sur ordinateur : la fenêtre « Ouvrir » montre d'abord les photos iPhone (HEIC).
+  // On peut toujours choisir « Tous les fichiers » en bas de la fenêtre. Sur téléphone, on ne filtre pas :
   // le sélecteur de l'iPhone convertit déjà ses photos, et un filtre strict griserait la galerie.
   const heicOnly = cur.id === 'iphone' && !isTouch;
   const both = cur.id === 'pdf' || cur.id === 'other'; // photos et PDF acceptés
   $('#pick').accept = pdfIn ? '.pdf,application/pdf' : heicOnly ? '.heic,.heif,image/heic,image/heif' : both ? 'image/*,.heic,.heif,.pdf,application/pdf' : 'image/*,.heic,.heif';
   const sizes = mergeCase ? MERGE_SIZES : pdfIn ? PDF_SIZES : SIZES, curSize = mergeCase ? S.mergeSize : S.size;
   $('#sizes').innerHTML = sizes.map((s) => `<button type="button" role="radio" aria-checked="${curSize === s.v}" data-size="${s.v}">${s.label}</button>`).join('');
-  $('#sizeHint').textContent = pdfIn ? tr('Un site refuse ton PDF parce qu’il est « trop lourd » ? Choisis la limite qu’il indique.', 'A site rejects your PDF because it’s “too big”? Pick the limit it shows.')
-    : tr('Un site refuse ta photo parce qu’elle est « trop lourde » ? Prends 1 Mo ou 500 Ko.', 'A site rejects your photo because it’s “too big”? Pick 1 MB or 500 KB.');
+  $('#sizeHint').textContent = pdfIn ? tr('Un site refuse ton PDF parce qu’il est « trop lourd » ? Choisis la limite qu’il indique.', 'A site rejects your PDF because it’s “too big”? Pick the limit it shows.')
+    : tr('Un site refuse ta photo parce qu’elle est « trop lourde » ? Prends 1 Mo ou 500 Ko.', 'A site rejects your photo because it’s “too big”? Pick 1 MB or 500 KB.');
   $('#sizeHint').hidden = true; // moins de texte : les tailles parlent d'elles-mêmes
-  // « Fusionner » : la méthode n'apparaît que si une taille est choisie
+  // « Fusionner » : la méthode n'apparaît que si une taille est choisie
   const methods = pdfIn || (mergeCase && S.mergeSize > 0);
   $('#pdfMethod').hidden = !methods;
   $('#methods').innerHTML = METHODS.map((m) => `<button type="button" role="radio" aria-checked="${S.pdfMethod === m.id}" data-method="${m.id}">${esc(m.label)}</button>`).join('');
@@ -647,7 +666,7 @@ function renderIntents() {
   $('#methodHint').textContent = meth.hint;
   $('#methodHint').hidden = !methods || (mergeCase && meth.id !== 'max');
   $('#methodHint').classList.toggle('warn', meth.id === 'max');
-  // « Changer le format » : le format en premier, la qualité et la taille dans « Réglages avancés »
+  // « Changer le format » : le format en premier, la qualité et la taille dans « Réglages avancés »
   $('#fmtRow').hidden = !S.manual;
   $('#advBtn').hidden = !S.manual;
   $('#manual').hidden = !S.manual || $('#advBtn').getAttribute('aria-expanded') !== 'true';
@@ -660,8 +679,15 @@ function renderIntents() {
   refreshBg();
   $('#bg').value = S.bg;
   renderDrop();
+  centerCas();
 }
-// Zone de dépôt : le texte suit le choix (photos ou PDF) et la liste (« Ajouter d'autres… »).
+/** Phrase sous le titre. « Changer le format » : la consigne « puis ajoute tes images » disparaît quand elles sont là. */
+function renderSub() {
+  const cur = INTENTS.find((i) => i.id === S.intent);
+  $('#taskSub').textContent = cur.pdfIn && S.pdfMethod === 'max' ? cur.subMax
+    : cur.manual && items.length ? tr('Tu peux changer de format quand tu veux : tout se refait tout seul.', 'You can change the format any time: everything is redone by itself.') : cur.sub;
+}
+// Zone de dépôt : le texte suit le choix (photos ou PDF) et la liste (« Ajouter d'autres… »).
 function renderDrop() {
   const cur = INTENTS.find((i) => i.id === S.intent), pdfIn = !!cur.pdfIn;
   const heicOnly = cur.id === 'iphone' && !isTouch, more = items.length > 0;
@@ -671,6 +697,8 @@ function renderDrop() {
   $('#drop .desk strong').textContent = more ? tr(`Ajouter d’autres ${what}`, `Add more ${what}`) : tr(`Choisir mes ${what}`, `Choose ${what}`);
   $('#drop .touch strong').textContent = more ? tr(`Ajouter d’autres ${touch}`, `Add more ${touch}`) : tr(`Choisir mes ${touch}`, `Choose ${touch}`);
   $('#drop .desk .dz-sub').textContent = tr('ou glisse-les ici', 'or drop them here');
+  // accord avec ce qui est affiché : « Elles » (photos), « Ils » (fichiers, PDF)
+  $('#drop .touch small').textContent = touch === 'photos' ? tr('Elles ne quittent pas ton appareil', 'They never leave your device') : tr('Ils ne quittent pas ton appareil', 'They never leave your device');
 }
 // Le choix de couleur de fond n'apparaît que s'il sert à quelque chose (image transparente → JPG).
 function refreshBg() {
@@ -696,10 +724,11 @@ const pill = (cls, txt) => `<span class="etat ${cls}">${cls === 'ok' ? ICO.ok : 
 const delBtn = (it) => `<button type="button" class="ico del" data-del="${it.id}" aria-label="${tr('Retirer', 'Remove')} ${esc(it.file.name)}" title="${tr('Retirer', 'Remove')}">${ICO.del}</button>`;
 const oneBtn = (it) => `<button type="button" class="ico" data-one="${it.id}" aria-label="${tr('Télécharger', 'Download')} ${esc(it.file.name)}" title="${tr('Télécharger', 'Download')}">${ICO.dl}</button>`;
 const retryBtn = (it) => `<button type="button" class="ibtn" data-retry="${it.id}">${tr('Réessayer', 'Retry')}</button>`;
-/** « Réessayer » seulement si ça peut marcher (hors ligne, manque de mémoire…), pas pour un fichier vide, abîmé ou protégé. */
+/** « Réessayer » seulement si ça peut marcher (hors ligne, manque de mémoire…), pas pour un fichier vide, abîmé ou protégé. */
 const canRetry = (it) => ['offline', 'fail'].includes(it.errCode);
-// PDF verrouillé contre les modifications : « Compression maximale » (pages en images) sait quand même l'alléger.
-const maxBtn = (it) => `<button type="button" class="ibtn" data-max="${it.id}">${tr('Essayer « Compression maximale »', 'Try “Maximum compression”')}</button>`;
+// PDF verrouillé contre les modifications : « Compression maximale » (pages en images) sait quand même l'alléger.
+const maxBtn = (it) => `<button type="button" class="ibtn" data-max="${it.id}">${tr('Essayer « Compression maximale »', 'Try “Maximum compression”')}</button>`;
+const textBtn = (it) => `<button type="button" class="ibtn" data-text="${it.id}">${tr('Essayer « Garder le texte »', 'Try “Keep the text”')}</button>`;
 const errActs = (it) => (it.errCode === 'restricted' && S.pdfMethod !== 'max' ? maxBtn(it) : canRetry(it) ? retryBtn(it) : '');
 const gainTxt = (a, b) => { const g = Math.round((1 - b / a) * 100); return g > 0 ? ` <em>−${pct(g)}</em>` : ''; };
 /** Plus lourd qu'avant : dit honnêtement, sans la couleur de la réussite. */
@@ -715,8 +744,8 @@ function moveBtns(it) {
   return `<button type="button" class="ico mv" data-up="${it.id}" aria-label="${tr('Monter', 'Move up')}" title="${tr('Monter', 'Move up')}" ${k === 0 ? 'disabled' : ''}>${ICO.up}</button><button type="button" class="ico mv" data-down="${it.id}" aria-label="${tr('Descendre', 'Move down')}" title="${tr('Descendre', 'Move down')}" ${k === items.length - 1 ? 'disabled' : ''}>${ICO.down}</button>`;
 }
 const pagesTxt = (n) => plural(n, 'page');
-// « Faire pivoter » : un quart de tour à chaque clic (une photo, ou toutes les pages d'un PDF à mettre en un seul PDF)
-const rotBtn = (it) => `<button type="button" class="ico" data-rot="${it.id}" aria-label="${tr('Faire pivoter', 'Rotate')} ${esc(it.file.name)}" title="${tr('Faire pivoter', 'Rotate')}">${ICO.rot}</button>`;
+// « Faire pivoter » : un quart de tour à chaque clic (une photo, ou toutes les pages d'un PDF à mettre en un seul PDF)
+const rotBtn = (it) => `<button type="button" class="ico" data-rot="${it.id}" aria-label="${tr('Faire pivoter', 'Rotate')} ${esc(it.file.name)}" title="${tr('Faire pivoter', 'Rotate')}">${ICO.rot}<span class="ico-t">${tr('Tourner', 'Rotate')}</span></button>`;
 const rotStyle = (it) => (it.rot ? ` style="transform:rotate(${it.rot}deg)"` : '');
 // fichier illisible : une icône neutre à la place de l'aperçu (celui du navigateur serait cassé)
 const errThumb = '<span class="thumb err-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9.5 13.5l5 5M14.5 13.5l-5 5"/></svg></span>';
@@ -749,11 +778,12 @@ function pdfItemHtml(it) {
     if (o.method === 'max' && !o.same) notes.push(tr('Le texte n’est plus sélectionnable : chaque page est devenue une image.', 'The text is no longer selectable: each page became an image.'));
     why = notes.join(' ');
     if (!o.reached && o.method === 'text') acts = maxBtn(it) + acts;
+    else if (!o.reached && o.method === 'max') acts = textBtn(it) + acts; // la compression maximale n'a pas suffi : l'autre méthode peut faire mieux
   } else if (it.status === 'run') {
     poids = `PDF · ${esc(fmtSize(it.file.size))} · <span class="prog">${esc(it.progress || tr('Ouverture…', 'Opening…'))}</span><span class="bar" role="progressbar" aria-label="${tr('Compression en cours', 'Compressing')}"><i></i></span>`;
     etat = pill('en', tr('en cours', 'working'));
   } else if (it.status === 'err') { etat = pill('err', it.errCode === 'empty' ? tr('Fichier vide', 'Empty file') : tr('Pas possible', 'Not possible')); acts = errActs(it); why = it.error; }
-  else if (it.status === 'off') { etat = pill('off', tr('Pas pour ce choix', 'Not for this option')); why = rectoMode() ? tr('C’est un PDF : ici, il faut 2 photos (le recto et le verso).', 'It’s a PDF: this option needs 2 photos (the front and the back).') : tr('C’est un PDF : choisis « PDF trop lourd » ou « Mettre en un seul PDF ».', 'It’s a PDF: choose “PDF too big” or “Combine into one PDF”.'); }
+  else if (it.status === 'off') { etat = pill('off', tr('Pas pour ce choix', 'Not for this option')); why = rectoMode() ? tr('C’est un PDF : ici, il faut 2 photos (le recto et le verso).', 'It’s a PDF: this option needs 2 photos (the front and the back).') : tr('C’est un PDF : choisis « PDF trop lourd » ou « Mettre en un seul PDF ».', 'It’s a PDF: choose “PDF too big” or “Combine into one PDF”.'); }
   else etat = pill('en', tr('en attente', 'waiting'));
   if (it.status === 'run' && role !== 'slim') poids = `PDF · ${esc(fmtSize(it.file.size))} · <span class="prog">${esc(it.progress || tr('Lecture…', 'Reading…'))}</span><span class="bar" role="progressbar" aria-label="${tr('Lecture en cours', 'Reading')}"><i></i></span>`;
   const thumb = it.status === 'err' ? errThumb
@@ -775,35 +805,42 @@ function itemHtml(it) {
     const lim = o.target ? fmtLimit(o.target / MB) : '';
     poids = `${tag}<s>${esc(fmtSize(a))}</s> → <b${lighter ? '' : ' class="up"'}>${esc(fmtSize(b))}</b>${lighter ? gainTxt(a, b) : upTxt(a, b)}`;
     if (it.out.kept) {
-      // « Photo trop lourde » : JPG gardé tel quel (déjà assez léger, ou impossible à alléger)
+      // « Photo trop lourde » : JPG gardé tel quel (déjà assez léger, ou impossible à alléger)
       poids = `${esc(srcLabel(it.file))} · <b>${esc(fmtSize(b))}</b>`;
       etat = it.out.reached ? pill('ok', tr('Prête', 'Ready')) : pill('warn', tr('Trop lourde', 'Too big'));
       why = it.out.kept === 'light' ? tr('Déjà assez légère, gardée telle quelle.', 'Already light enough, kept as is.')
         : tr('Impossible de l’alléger davantage : on garde ta photo telle quelle.', 'Can’t shrink it further: we kept your photo as is.');
+    } else if (!it.out.reached && slim && !lighter && a <= o.target) {
+      // l'original était sous la limite, mais en JPG il la dépasse
+      etat = pill('off', tr('Plus lourde', 'Bigger'));
+      why = tr(`En JPG, elle dépasse ${lim} alors que l’original était dessous (c’est souvent le cas des images avec transparence ou très simples).`, `As a JPG, it goes over ${lim} while the original was under (often the case for images with transparency or very simple ones).`);
     } else if (!it.out.reached) {
       etat = pill('warn', tr('Trop lourde', 'Too big'));
       why = tr(`Pas sous ${lim} : choisis une limite plus haute, ou recadre la photo.`, `Not under ${lim}: pick a higher limit, or crop the photo.`);
     } else if (slim && !lighter) {
-      etat = pill('off', tr('Plus lourde', 'Bigger'));
-      why = tr('En JPG, elle pèse plus que l’original (c’est souvent le cas des images avec transparence ou très simples).', 'As a JPG, it weighs more than the original (often the case for images with transparency or very simple ones).');
+      // « Photo trop lourde » : un peu plus lourde que l'original, mais toujours sous la limite : c'est bon
+      etat = pill('ok', tr('Prête', 'Ready'));
+      why = it.rot ? tr(`Réenregistrée pour la tourner, toujours sous ${lim}.`, `Saved again to rotate it, still under ${lim}.`)
+        : tr(`Passée en JPG, toujours sous ${lim}.`, `Turned into a JPG, still under ${lim}.`);
     } else {
       etat = pill('ok', tr('Prête', 'Ready'));
       const expected = o.maxW && it.out.srcW > o.maxW ? o.maxW : it.out.srcW;
       if (it.out.srcW && it.out.w < expected - 1) why = tr(`Image réduite à ${it.out.w} px de large pour peser moins de ${lim}.`, `Image reduced to ${it.out.w} px wide to stay under ${lim}.`);
       else if (it.out.srcW && it.out.w < it.out.srcW - 1) why = tr('Taille réduite pour l’écran, sans perte visible.', 'Size reduced for screens, no visible loss.');
-      if (!lighter) why = (why ? why + ' ' : '') + tr('Ce format est un peu plus lourd que l’original, c’est normal pour une image déjà très compressée.', 'This format is a bit bigger than the original. That’s normal for an image that was already well compressed.');
+      if (!lighter && it.out.type === 'image/png') why = (why ? why + ' ' : '') + tr('En PNG, rien n’est perdu : c’est pour ça qu’elle pèse plus.', 'As a PNG nothing is lost: that’s why it’s bigger.');
+      else if (!lighter) why = (why ? why + ' ' : '') + tr('Ce format est un peu plus lourd que l’original, c’est normal pour une image déjà très compressée.', 'This format is a bit bigger than the original. That’s normal for an image that was already well compressed.');
     }
     acts = `${rotBtn(it)}<button type="button" class="ico" data-cmp="${it.id}" aria-label="${EN ? `Compare ${esc(it.file.name)} before and after` : `Comparer ${esc(it.file.name)} avant et après`}" title="${tr('Comparer', 'Compare')}">${ICO.cmp}<span class="ico-t">${tr('Comparer', 'Compare')}</span></button>${pdf ? '' : oneBtn(it)}`;
     if (/gif/.test(it.file.type)) why = (why ? why + ' ' : '') + tr('Les GIF animés deviennent une image fixe.', 'Animated GIFs become a still image.');
   } else if (it.status === 'run') { poids = `${from} · ${EN ? (S.intent === 'mail' ? 'shrinking' : 'preparing') : `on ${S.intent === 'mail' ? 'l’allège' : 'la prépare'}`}…<span class="bar" role="progressbar" aria-label="${tr('Conversion en cours', 'Converting')}"><i></i></span>`; etat = pill('en', tr('en cours', 'working')); }
   else if (it.status === 'err') { etat = pill('err', it.errCode === 'empty' ? tr('Fichier vide', 'Empty file') : tr('Pas lisible', 'Can’t read')); acts = canRetry(it) ? retryBtn(it) : ''; why = it.error; }
-  else if (it.status === 'off') { etat = pill('off', tr('Pas pour ce choix', 'Not for this option')); why = tr('C’est une image : choisis « Photo trop lourde » ou « Mettre en un seul PDF ».', 'It’s an image: choose “Photo too big” or “Combine into one PDF”.'); }
+  else if (it.status === 'off') { etat = pill('off', tr('Pas pour ce choix', 'Not for this option')); why = tr('C’est une image : choisis « Photo trop lourde » ou « Mettre en un seul PDF ».', 'It’s an image: choose “Photo too big” or “Combine into one PDF”.'); }
   else etat = pill('en', tr('en attente', 'waiting'));
   acts += moveBtns(it);
   const thumb = it.afterUrl || (isHeic(it.file) ? '' : (it.beforeUrl || ''));
   return rowHtml(it, it.status === 'err' ? errThumb : thumb ? `<img class="thumb" src="${thumb}" alt="" loading="lazy">` : '<span class="thumb"></span>', poids, etat, acts + delBtn(it), why);
 }
-// ---------- PDF final de « Fusionner » : fabriqué (et allégé si une taille est choisie) dès que tout est prêt ----------
+// ---------- PDF final de « Fusionner » : fabriqué (et allégé si une taille est choisie) dès que tout est prêt ----------
 let merged = null; // { key, blob, pages, reached, progress }
 const mergeKey = (done) => [gen, S.intent, S.intent === 'pdf' ? S.mergeSize : 0, S.pdfMethod, ...done.map((i) => `${i.id}:${i.rot || 0}`)].join('|');
 async function buildMerged(done, onStep = () => {}) {
@@ -822,7 +859,7 @@ function scheduleMerge(done) {
     const limit = S.intent === 'pdf' ? S.mergeSize * MB : 0;
     let blob = r.blob, reached;
     if (limit && blob.size > limit) {
-      // même moteur que « PDF trop lourd » (Garder le texte ou Compression maximale)
+      // même moteur que « PDF trop lourd » (Garder le texte ou Compression maximale)
       try {
         const c = await shrinkPdf(new File([blob], 'fusion.pdf', { type: 'application/pdf' }), { method: S.pdfMethod, maxBytes: aim(limit) }, (p) => step(progressText(p)));
         if (c.blob.size < blob.size) blob = c.blob;
@@ -835,10 +872,53 @@ function scheduleMerge(done) {
   })().catch(() => { if (merged === job) { merged = null; toast(tr('Le PDF n’a pas pu être créé. Réessaie.', 'The PDF couldn’t be created. Try again.'), 'err'); } });
 }
 
+/**
+ * Carte « Résultat » (hors fusion) : le pourcentage et la petite phrase à côté, toujours d'accord entre eux.
+ * Plus léger → « −40 % · 2 Mo gagnés » ; rien gagné → « 0 % » et pourquoi ; plus lourd → « +12 % » et une raison neutre.
+ */
+function resultText(done, before, after, gain) {
+  const n = done.length, pin = pdfMode();
+  const allPdf = done.length && done.every((i) => i.pdf && !i.out.parts);
+  const notUnder = done.filter((i) => i.out.reached === false).length;
+  const lim = currentOpts().target ? fmtLimit(currentOpts().target / MB) : '';
+  const miss = notUnder && lim ? ` · ${tr('pas sous', 'not under')} ${lim}` : '';
+  // accords : « légères » (photos, images), « léger / légers » (PDF)
+  const light = allPdf ? tr(n > 1 ? 'déjà assez légers' : 'déjà assez léger', 'already light enough') : tr(n > 1 ? 'déjà assez légères' : 'déjà assez légère', 'already light enough');
+  if (after < before) {
+    const allKept = done.every((i) => i.out.kept === 'light' || (i.out.same && i.out.under));
+    return { gain: `−${gain >= 1 ? pct(gain) : pct('<1')}`, saved: (allKept ? light : tr(`${fmtSize(before - after)} gagnés`, `${fmtSize(before - after)} saved`)) + miss };
+  }
+  if (after === before) {
+    if (pin || allPdf) return { gain: pct(0), saved: done.every((i) => i.out.under) ? light : tr('Impossible d’alléger davantage', 'Can’t shrink any further') };
+    return { gain: pct(0), saved: done.every((i) => i.out.kept === 'light') ? light : tr('même poids', 'same size') };
+  }
+  // plus lourd qu'avant : jamais « déjà très légères », une raison qui va avec le format
+  const up = `+${pct(Math.max(1, -gain))}`;
+  const fmt = currentOpts().type;
+  let why;
+  if (S.manual) why = fmt === 'image/png' ? tr('PNG : plus lourd, mais sans perte', 'PNG: bigger, but lossless')
+    : fmt === 'image/jpeg' ? tr('JPG : plus lourd, mais s’ouvre partout', 'JPG: bigger, but opens anywhere')
+    : tr(`${LABEL[fmt] || ''} : plus lourd que l’original`, `${LABEL[fmt] || ''}: bigger than the original`);
+  else if (S.intent === 'mail') why = notUnder ? '' : tr(`plus lourd, mais sous ${lim}`, `bigger, but under ${lim}`);
+  else if (S.intent === 'iphone') why = tr('en JPG : s’ouvre partout', 'as JPG: opens anywhere');
+  else why = tr('plus lourd que l’original', 'bigger than the original');
+  return { gain: up, saved: why + (why ? miss : miss.replace(/^ · /, '')) };
+}
+
 let busy = false; // téléchargement en cours : le bouton garde son texte d'avancement
-/** Partage de fichiers (téléphones, certains navigateurs) : le bouton « Partager » n'existe que si c'est possible. */
-const shareOK = (() => { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; } })();
-let dlCardSeen = false; // la carte « Télécharger » est à l'écran : pas besoin de la barre collante
+/**
+ * Partage de fichiers (téléphones, certains navigateurs) : le bouton « Partager » n'existe que si l'appareil sait
+ * partager CES fichiers (leur vrai type et leur nombre : un PDF, des PNG…), vérifié au moment de l'afficher.
+ */
+function shareOK(eff, done) {
+  try {
+    if (!navigator.canShare || !done.length) return false;
+    const files = eff === 'pdf' ? [new File(['x'], 'x.pdf', { type: 'application/pdf' })]
+      : done.flatMap((i) => (i.out.parts || [i.out.blob]).map((b, k) => new File(['x'], `x${k}.${EXT[b.type] || 'bin'}`, { type: b.type || 'application/octet-stream' })));
+    return navigator.canShare({ files });
+  } catch { return false; }
+}
+let dlCardSeen = false; // la carte « Télécharger » est à l'écran : pas besoin de la barre collante
 function refreshTotals() {
   const done = doneItems();
   const todo = items.filter((i) => fits(i) && i.status !== 'err').length;
@@ -849,13 +929,13 @@ function refreshTotals() {
   const pdfs = items.filter((i) => i.pdf).length;
   $('#listHead').hidden = !items.length;
   $('#app').classList.toggle('vide', !items.length); // pas encore de photo : la colonne Résultat / Télécharger est masquée sur téléphone
-  $('#listCount').textContent = pdfs === items.length ? `${items.length} PDF${EN && items.length > 1 ? 's' : ''}` : pdfs ? `${items.length} ${tr('fichiers', 'files')}` : `${items.length} photo${items.length > 1 ? 's' : ''}`;
+  $('#listCount').textContent = pdfs === items.length ? `${items.length} PDF${EN && items.length > 1 ? 's' : ''}` : pdfs ? `${items.length} ${tr('fichiers', 'files')}` : `${items.length} ${S.manual ? 'image' : 'photo'}${items.length > 1 ? 's' : ''}`;
   $('#clearAll').hidden = !items.length;
-  // carte « Résultat »
+  // carte « Résultat »
   const gain = before ? Math.round((1 - after / before) * 100) : 0;
   // fusion : le nombre de pages et le poids réel du PDF final (fabriqué dès que tout est prêt)
-  const pages = done.reduce((s, i) => s + (i.pdf ? i.out.pages : 1), 0);
-  // « Fusionner » avec un seul fichier utilisable (les fichiers illisibles ne comptent pas) : rien à fusionner,
+  const pages = rectoMode() ? 1 : done.reduce((s, i) => s + (i.pdf ? i.out.pages : 1), 0); // recto / verso : une seule page
+  // « Fusionner » avec un seul fichier utilisable (les fichiers illisibles ne comptent pas) : rien à fusionner,
   // on propose plutôt d'ajouter un 2e fichier (ou d'alléger ce PDF)
   const lone = S.intent === 'pdf' && todo === 1;
   // recto / verso : il faut exactement 2 photos utilisables
@@ -867,41 +947,45 @@ function refreshTotals() {
   if (merge && ready) scheduleMerge(done);
   $('#mergeNeed').hidden = !lone;
   $('#justSlim').hidden = !(lone && items.some((i) => i.pdf && fits(i) && i.status !== 'err'));
-  // PDF dans la liste : « fichier » plutôt que « photo »
+  // PDF dans la liste : « fichier » plutôt que « photo »
   const anyPdf = pin || pdfs > 0;
   $('#gpsNote').textContent = pin || (pdfs && pdfs === items.length) ? tr('Les infos cachées sont effacées', 'Hidden info is removed') : tr('Le lieu de la photo est effacé', 'The photo’s location is removed');
   $('#proofTitle').textContent = anyPdf ? tr('0 fichier envoyé sur internet', '0 files uploaded') : tr('0 photo envoyée sur internet', '0 photos uploaded');
   const m = merge && merged?.key === mergeKey(done) ? merged : null;
   const final = m?.blob ? m.blob.size : after;
-  // PDF final pas sous la limite choisie (on propose « Compression maximale »), ou formulaire pas recopié : on le dit
+  // PDF final pas sous la limite choisie (on propose « Compression maximale »), ou formulaire pas recopié : on le dit
   const warns = [];
   if (m?.blob && m.reached === false) warns.push(`${tr('Pas sous', 'Not under')} ${fmtLimit(S.mergeSize)}.`);
   if (m?.formLost) warns.push(tr('Les cases à remplir d’un des PDF ne seront plus modifiables.', 'The fill-in boxes of one of the PDFs won’t be editable anymore.'));
   $('#dlWarn').hidden = !warns.length;
   $('#dlWarnTxt').textContent = warns.join(' ');
   $('#dlWarnMax').hidden = !(m?.reached === false && S.pdfMethod !== 'max');
-  $('#resGain').textContent = !done.length || lone ? '—' : merge ? pagesTxt(m?.pages || pages) : gain >= 0 ? `−${pct(gain)}` : `+${pct(-gain)}`;
-  $('#resSaved').textContent = !done.length || lone ? '' : merge ? (m?.blob ? fmtSize(final) + (m.reached === false ? ` · ${tr('pas sous', 'not under')} ${fmtLimit(S.mergeSize)}` : '') : ready ? (m?.progress || tr('Création…', 'Creating…')) : '')
-    : before > after ? tr(`${fmtSize(before - after)} gagnés`, `${fmtSize(before - after)} saved`) : tr('déjà très légères', 'already very light');
-  $('#resBar').style.width = done.length && !lone ? Math.max(2, Math.min(100, (final / before) * 100)) + '%' : '0';
-  $('#resBefore').textContent = done.length && !lone ? fmtSize(before) : '—';
-  $('#resAfter').textContent = done.length && !lone && (!merge || m?.blob) ? fmtSize(final) : '—';
+  const res = resultText(done, before, after, gain);
+  $('#resGain').textContent = !done.length || lone || need ? '—' : merge ? pagesTxt(m?.pages || pages) : res.gain;
+  $('#resSaved').textContent = !done.length || lone || need ? '' : merge ? (m?.blob ? fmtSize(final) + (m.reached === false ? ` · ${tr('pas sous', 'not under')} ${fmtLimit(S.mergeSize)}` : '') : ready ? (m?.progress || tr('Création…', 'Creating…')) : '')
+    : res.saved;
+  $('#resBar').style.width = done.length && !lone && !need ? Math.max(2, Math.min(100, (final / before) * 100)) + '%' : '0';
+  $('#resBefore').textContent = done.length && !lone && !need ? fmtSize(before) : '—';
+  $('#resAfter').textContent = done.length && !lone && !need && (!merge || m?.blob) ? fmtSize(final) : '—';
   $('#resReadyLbl').textContent = pin || (pdfs && pdfs === items.length) ? tr('PDF prêts', 'PDFs ready') : pdfs ? tr('Fichiers prêts', 'Files ready') : tr('Photos prêtes', 'Photos ready');
   $('#resReady').textContent = all ? `${done.length} ${of} ${all}` : '—';
-  // bouton « Tout télécharger » (et ses options, juste au-dessus)
+  // bouton « Tout télécharger » (et ses options, juste au-dessus)
   if (!busy) {
     const btn = $('#dlGo');
     btn.disabled = !done.length || done.length !== todo || lone || need || (merge && !m?.blob);
-    renderDialog();
+    const eff = renderDialog();
     $('#dlBar').hidden = btn.disabled || dlCardSeen;
-    $('#dlShare').hidden = !shareOK || btn.disabled;
+    $('#dlShare').hidden = btn.disabled || !shareOK(eff, done);
     document.body.classList.toggle('has-dlbar', !$('#dlBar').hidden);
-    if (lone) btn.textContent = tr('Tout télécharger', 'Download all');
+    // recto / verso sans exactement 2 photos : un texte neutre (pas d'avancement ni de poids périmé)
+    if (need) btn.textContent = tr('Télécharger le PDF', 'Download the PDF');
+    else if (lone) btn.textContent = tr('Tout télécharger', 'Download all');
     else if (merge && ready && !m?.blob) btn.textContent = m?.progress || tr('Création du PDF…', 'Creating the PDF…');
     else if (done.length < todo) btn.textContent = EN ? `${pin ? 'Compressing' : 'Converting'}… ${done.length} of ${todo}` : `${pin ? 'Compression' : 'Conversion'} en cours… ${done.length} sur ${todo}`;
     else if (!done.length) btn.textContent = tr('Tout télécharger', 'Download all');
   }
   renderDrop();
+  renderSub();
   refreshBg();
 }
 
@@ -917,7 +1001,7 @@ function showCompare(it) {
   $('#cmpL').textContent = `${tr('Avant', 'Before')} · ${srcLabel(it.file)} ${fmtSize(it.file.size)}`;
   $('#cmpR').textContent = `${tr('Après', 'After')} · ${LABEL[it.out.type] || ''} ${fmtSize(it.out.blob.size)}`;
 }
-/** « Avant » d'une photo tournée : une vraie copie tournée de l'original (même cadrage que le résultat, aussi en « Taille réelle »). */
+/** « Avant » d'une photo tournée : une vraie copie tournée de l'original (même cadrage que le résultat, aussi en « Taille réelle »). */
 async function turnBefore(it) {
   const im = $('#cmpBefore'), rot = it.rot || 0;
   im.style.transform = '';
@@ -946,7 +1030,7 @@ function finalNames(list, preset = S.preset) {
   const used = new Set();
   return list.map((it, i) => {
     if (it.pdf && !it.out?.parts) {
-      // Même nom + « -compressé » (ou le nom d'origine si le fichier est gardé tel quel).
+      // Même nom + « -compressé » (ou le nom d'origine si le fichier est gardé tel quel).
       const dir = S.keepDirs && it.dir ? it.dir + '/' : '';
       const base = it.out?.same ? stem(it.file.name) : `${stem(it.file.name)}${tr('-compressé', '-compressed')}`;
       let name = `${dir}${base}.pdf`;
@@ -967,7 +1051,7 @@ function finalNames(list, preset = S.preset) {
       used.add(name.toLowerCase());
       return name;
     };
-    // un PDF changé en images : « document-page-1.jpg », « document-page-2.jpg »…
+    // un PDF changé en images : « document-page-1.jpg », « document-page-2.jpg »…
     if (it.out?.parts) return it.out.parts.map((_, k) => one(`${base}-page-${k + 1}`));
     return one(base);
   });
@@ -983,7 +1067,7 @@ async function outFiles(list) {
   return out;
 }
 
-// Carte « Télécharger » (à droite) : 2 ou 3 choix, un seul bouton. Le renommage est caché (facultatif).
+// Carte « Télécharger » (à droite) : 2 ou 3 choix, un seul bouton. Le renommage est caché (facultatif).
 let how = null;
 const doneItems = () => items.filter((i) => i.status === 'done' && fits(i));
 const today = () => dateForName(null, Date.now()).slice(0, 10);
@@ -1004,7 +1088,7 @@ function renderDialog() {
   $('#howZip').hidden = pdf || !many;
   $('#howEach').hidden = pdf;
   $('#howPdf').hidden = !pdf;
-  $('#eachHint').textContent = many ? tr(`${files} fichiers séparés`, `${files} separate files`) : tr('Dans « Téléchargements »', 'In “Downloads”');
+  $('#eachHint').textContent = many ? tr(`${files} fichiers séparés`, `${files} separate files`) : tr('Dans « Téléchargements »', 'In “Downloads”');
   $('#howEach b').textContent = pin ? tr('Chaque PDF à part', 'Each PDF separately') : tr('Chaque image à part', 'Each image separately');
   $('#howZip small').textContent = tr('Un seul fichier, pratique à envoyer', 'One file, easy to send'); void pin;
   document.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.how === eff)));
@@ -1031,18 +1115,20 @@ function renderDialog() {
   const nounN = (k) => (noun === 'PDF' ? (EN && k > 1 ? 'PDFs' : 'PDF') : `${noun}${k > 1 ? 's' : ''}`);
   const size = eff === 'pdf' ? mergedSize : after;
   if (!go.disabled) {
-    go.textContent = EN ? (eff === 'pdf' ? `Download the PDF · ${fmtSize(size)}`
-      : eff === 'zip' ? `Download the ${files} ${nounN(files)} (in a ZIP) · ${fmtSize(size)}`
-      : many ? `Download the ${files} ${nounN(files)}` : `Download the ${nounN(1)} · ${fmtSize(size)}`)
-      : (eff === 'pdf' ? `Télécharger le PDF · ${fmtSize(size)}`
-      : eff === 'zip' ? `Télécharger les ${files} ${nounN(files)} (dans un ZIP) · ${fmtSize(size)}`
-      : many ? `Télécharger les ${files} ${nounN(files)}` : `Télécharger ${noun === 'PDF' ? 'le PDF' : `la ${noun}`} · ${fmtSize(size)}`);
+    // le libellé peut passer sur 2 lignes (colonne étroite) ; le poids va sur une petite ligne à part
+    const label = EN ? (eff === 'pdf' ? 'Download the PDF'
+      : eff === 'zip' ? `Download the ${files} ${nounN(files)} (in a ZIP)`
+      : many ? `Download the ${files} ${nounN(files)}` : `Download the ${nounN(1)}`)
+      : (eff === 'pdf' ? 'Télécharger le PDF'
+      : eff === 'zip' ? `Télécharger les ${files} ${nounN(files)} (dans un ZIP)`
+      : many ? `Télécharger les ${files} ${nounN(files)}` : `Télécharger ${noun === 'PDF' ? 'le PDF' : `la ${noun}`}`);
+    go.innerHTML = `<span>${esc(label)}</span>${eff === 'each' && many ? '' : `<small class="dl-sz">${esc(fmtSize(size))}</small>`}`;
   }
   // barre collante en bas de l'écran (téléphone) : le même bouton, toujours à portée de pouce
   $('#dlBarGo').textContent = `${tr('Télécharger', 'Download')} · ${fmtSize(size)}`;
   return eff;
 }
-/** « Où est mon fichier ? » : une ligne courte, selon l'appareil, affichée après un téléchargement. */
+/** « Où est mon fichier ? » : une ligne courte, selon l'appareil, affichée après un téléchargement. */
 function whereLine() {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -1052,12 +1138,12 @@ function whereLine() {
   return tr('Où est ton fichier ? Dans ton dossier Téléchargements.', 'Where’s your file? In your Downloads folder.');
 }
 
-/** Nom du PDF final : « recto-verso_… », « documents-fusionnes_… » ou « mon_document_… ». */
+/** Nom du PDF final : « recto-verso_… », « documents-fusionnes_… » ou « mon_document_… ». */
 const pdfName = (done) => (rectoMode() ? tr('recto-verso_', 'front-back_') : done.some((i) => i.pdf) ? tr('documents-fusionnes_', 'merged-documents_') : tr('mon_document_', 'my_document_')) + today() + '.pdf';
 async function finalBlob(it) {
   return !it.pdf && S.keepDate && it.taken ? withTakenDate(it.out.blob, it.taken) : it.out.blob;
 }
-// Navigateur : un lien de téléchargement. App Windows : l'app écrit le fichier dans « Téléchargements » et renvoie son chemin.
+// Navigateur : un lien de téléchargement. App Windows : l'app écrit le fichier dans « Téléchargements » et renvoie son chemin.
 async function save(blob, name) {
   name = name.split('/').pop();
   if (APP) return window.__TAURI__.core.invoke('save_file', new Uint8Array(await blob.arrayBuffer()), { headers: { 'x-name': encodeURIComponent(name) } });
@@ -1106,12 +1192,13 @@ function bind() {
     else if (t.dataset.cmp) select(items.find((i) => i.id === +t.dataset.cmp));
     else if (t.dataset.one) {
       const it = items.find((i) => i.id === +t.dataset.one); const all = doneItems(); const n = finalNames(all)[all.indexOf(it)];
-      // un PDF de plusieurs pages changé en images : un ZIP « document.zip »
+      // un PDF de plusieurs pages changé en images : un ZIP « document.zip »
       const file = Array.isArray(n)
         ? (n.length > 1 ? outFiles([it]).then((f) => buildZip(f.map((x) => ({ ...x, name: x.name.split('/').pop() })))).then((z) => [z, stem(it.file.name) + '.zip']) : Promise.resolve([it.out.parts[0].blob, n[0]]))
         : finalBlob(it).then((b) => [b, n]);
       file.then(([b, name]) => save(b, name.split('/').pop())).then((p) => { stats.countImages(S.intent, 1, 'une'); $('#dlWhere').textContent = whereLine(); $('#dlWhere').hidden = false; if (APP) reveal(p); }).catch(saveFailed);
     }
+    else if (t.dataset.text) { S.pdfMethod = 'text'; changed(); }
     else if (t.dataset.max || t.id === 'dlWarnMax') { S.pdfMethod = 'max'; if (S.intent === 'pdf') { saveSettings(); renderIntents(); refreshTotals(); } else changed(); }
     else if (t.dataset.rot) {
       const it = items.find((i) => i.id === +t.dataset.rot);
@@ -1156,14 +1243,14 @@ function bind() {
     onPick: (id) => { if (pendingHome.length) return chooseHome(id); openCase(id); setView(true); },
     // depuis l'accueil, on ne choisit pas encore de cas : la fenêtre accepte photos et PDF, on demande quoi faire après
     onDropClick: () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; },
-    // pendant le choix, le cas animé est aussi surligné dans « Que veux-tu en faire ? »
+    // pendant le choix, le cas animé est aussi surligné dans « Que veux-tu en faire ? »
     onCycle: (id) => { document.querySelectorAll('#askList [data-ask]').forEach((b) => b.classList.toggle('anim', b.dataset.ask === id)); },
   });
   flux.show(S.intent);
-  // « Choisir mes photos » : ouvre directement la fenêtre de choix ; ensuite « Que veux-tu en faire ? »
+  // « Choisir mes photos » : ouvre directement la fenêtre de choix ; ensuite « Que veux-tu en faire ? »
   $('#heroCta').onclick = () => { $('#pick').accept = 'image/*,.heic,.heif,.pdf,application/pdf'; $('#pick').click(); };
   $('#homeLink').onclick = (e) => { if (document.body.classList.contains('mode-app')) { e.preventDefault(); setView(false); } };
-  // liens « #faq », « #comment »… depuis l'appli : retour à l'accueil, puis on descend à la bonne section
+  // liens « #faq », « #comment »… depuis l'appli : retour à l'accueil, puis on descend à la bonne section
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return;
     const target = document.querySelector(a.getAttribute('href')); if (!target) return;
@@ -1176,7 +1263,7 @@ function bind() {
   $('#askCancel').onclick = cancelHome;
   $('#justSlim').onclick = () => openCase('pdfsmall');
 
-  // Glisser-déposer : un grand voile sur toute la page montre que le site « attrape » les photos.
+  // Glisser-déposer : un grand voile sur toute la page montre que le site « attrape » les photos.
   const drop = $('#drop'), veil = $('#dragVeil');
   let depth = 0;
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -1196,11 +1283,11 @@ function bind() {
     e.preventDefault();
     if (!hasFiles(e)) return;
     hideVeil();
-    // Petit « bond » de la zone et défilement vers la liste : on voit que c'est parti.
+    // Petit « bond » de la zone et défilement vers la liste : on voit que c'est parti.
     drop.classList.remove('caught'); void drop.offsetWidth; drop.classList.add('caught');
     const before = items.length;
     try { if (await intake(await entriesFromDrop(e.dataTransfer)) === 'asked') return; }
-    catch { toast(tr(`Ce dossier n’a pas pu être lu (dossier protégé ?). Essaie avec « ${pdfMode() ? 'Choisir mes PDF' : 'Choisir mes photos'} ».`, `This folder couldn’t be read (protected folder?). Try “${pdfMode() ? 'Choose PDFs' : 'Choose photos'}” instead.`), 'err'); return; }
+    catch { toast(tr(`Ce dossier n’a pas pu être lu (dossier protégé ?). Essaie avec « ${pdfMode() ? 'Choisir mes PDF' : 'Choisir mes photos'} ».`, `This folder couldn’t be read (protected folder?). Try “${pdfMode() ? 'Choose PDFs' : 'Choose photos'}” instead.`), 'err'); return; }
     if (items.length > before) $('#files').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   });
 
@@ -1215,9 +1302,9 @@ function bind() {
   $('#album').onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
   $('#keepDirs').onchange = (e) => { S.keepDirs = e.target.checked; saveSettings(); renderDialog(); };
   $('#keepDate').onchange = (e) => { S.keepDate = e.target.checked; saveSettings(); };
-  const where = () => (APP ? tr('C’est prêt ! Tes fichiers sont dans « Téléchargements ».', 'Done! Your files are in “Downloads”.') : tr('C’est prêt !', 'Done!'));
+  const where = () => (APP ? tr('C’est prêt ! Tes fichiers sont dans « Téléchargements ».', 'Done! Your files are in “Downloads”.') : tr('C’est prêt !', 'Done!'));
   $('#dlBarGo').onclick = () => $('#dlGo').click();
-  // « Partager » : les fichiers prêts (pas le ZIP) vont dans le menu de partage du téléphone (Messages, WhatsApp, mail…)
+  // « Partager » : les fichiers prêts (pas le ZIP) vont dans le menu de partage du téléphone (Messages, WhatsApp, mail…)
   $('#dlShare').onclick = async () => {
     const eff = renderDialog(), done = doneItems(), btn = $('#dlShare');
     btn.disabled = true;
@@ -1227,7 +1314,11 @@ function bind() {
         const blob = merged?.key === mergeKey(done) && merged.blob ? merged.blob : (await buildMerged(done)).blob;
         files = [new File([blob], pdfName(done), { type: 'application/pdf' })];
       } else files = (await outFiles(done)).map((f) => new File([f.blob], f.name.split('/').pop(), { type: f.blob.type || 'application/octet-stream' }));
-      if (!navigator.canShare({ files })) { toast(tr('Trop de fichiers à partager d’un coup : télécharge-les plutôt.', 'Too many files to share at once: download them instead.'), 'info'); return; }
+      if (!navigator.canShare({ files })) {
+        toast(files.length > 1 ? tr('Ton appareil ne sait pas partager ces fichiers d’un coup : télécharge-les.', 'Your device can’t share these files at once: download them.')
+          : tr('Ton appareil ne sait pas partager ce type de fichier : télécharge-le.', 'Your device can’t share this kind of file: download it.'), 'info');
+        return;
+      }
       await navigator.share({ files });
       stats.countImages(S.intent, done.length, 'partage');
     } catch (e) {
@@ -1285,7 +1376,7 @@ async function detectAvif() {
 
 // ---------- Ne pas perdre ses photos en actualisant ----------
 // Les photos d'origine sont gardées dans le navigateur (rien n'est envoyé). Après une actualisation :
-// jusqu'à 7 jours → l'accueil propose « Reprendre » (jamais repris tout seul) ; au-delà → on efface.
+// jusqu'à 7 jours → l'accueil propose « Reprendre » (jamais repris tout seul) ; au-delà → on efface.
 function persist() {
   if (!persistOK) return;
   clearTimeout(syncTimer);
@@ -1297,7 +1388,7 @@ function persist() {
   }, 300);
 }
 const HOUR = 3600e3;
-// « photos », « PDF » ou « fichiers » (s'il y a des deux).
+// « photos », « PDF » ou « fichiers » (s'il y a des deux).
 function savedNoun(files, n) {
   const pdfs = files.filter(isPdf).length;
   return pdfs === files.length ? (EN && n > 1 ? 'PDFs' : 'PDF') : pdfs ? tr('fichiers', 'files') : `photo${n > 1 ? 's' : ''}`;
@@ -1308,7 +1399,7 @@ function clearSaved() {
   clearTimeout(syncTimer);
   syncChain = syncChain.then(() => store.clear(stored)).catch(() => {});
 }
-// Bandeau de l'accueil « Tu as X photos en cours · Reprendre » : un clic ouvre l'appli
+// Bandeau de l'accueil « Tu as X photos en cours · Reprendre » : un clic ouvre l'appli
 function showResume(n = items.length, what) {
   const el = document.getElementById('resumeHome');
   if (!el) return;
@@ -1328,7 +1419,7 @@ async function restore() {
   const age = Date.now() - saved.at;
   if (age > 7 * 24 * HOUR) { clearSaved(); return; }
   // Jamais repris tout seul : sinon un nouveau dépôt s'ajoutait en silence à l'ancienne liste.
-  // L'accueil propose « Reprendre » ; l'appli, « Les reprendre / Non, effacer ».
+  // L'accueil propose « Reprendre » ; l'appli, « Les reprendre / Non, effacer ».
   const bring = () => { saved.list.forEach((x) => stored.add(x.key)); addFiles(saved.list, { restored: true }); setView(true); };
   const n = saved.list.length;
   const what = savedNoun(saved.list.map((x) => x.file), n);
@@ -1363,7 +1454,7 @@ function renderCount() {
 $('#countBtn').onclick = () => { stats.setOff(!stats.isOff()); renderCount(); toast(stats.isOff() ? tr('C’est noté : plus rien n’est compté sur cet appareil.', 'Got it: nothing is counted on this device anymore.') : tr('Merci ! Le comptage anonyme est remis.', 'Thanks! Anonymous counting is back on.'), 'info'); };
 renderCount();
 // App Windows : mise à jour automatique depuis GitHub (vérifiée par signature), sans fenêtre d'installation.
-// Trouvée et mise en place en arrière-plan : active au prochain lancement, ou tout de suite avec « Redémarrer ».
+// Trouvée et mise en place en arrière-plan : active au prochain lancement, ou tout de suite avec « Redémarrer ».
 async function checkUpdate() {
   const { invoke } = window.__TAURI__.core;
   try {

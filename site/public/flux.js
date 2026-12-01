@@ -94,6 +94,7 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
     pt.setAttribute('path', path(Y[i]));
     $('#fluxChoix').textContent = c.choix;
     $('#fluxRegle').innerHTML = c.regle;
+    dropText(c.id);
     if (mot && mot.textContent !== c.mot) {
       clearTimeout(motTimer);
       if (reduce) mot.textContent = c.mot;
@@ -122,6 +123,17 @@ export function initFlux({ onPick, onDropClick, onCycle }) {
       }
       out.classList.add('on');
     }, reduce ? 0 : 1100); // même rythme avec ou sans les vraies photos
+  }
+  /** Zone de dépôt du centre : « ton PDF » (PDF trop lourd), « tes fichiers » (un seul PDF), sinon « tes photos ». */
+  function dropText(id) {
+    const d = $('#fluxDrop'); if (!d) return;
+    const [desk, touch, sub, aria] = id === 'pdfsmall'
+      ? [tr('Glisse ton PDF ici', 'Drop your PDF here'), tr('Touche ici pour choisir ton PDF', 'Tap here to choose your PDF'), tr('ou clique pour le choisir', 'or click to choose it'), tr('Choisir mon PDF (ou le glisser ici)', 'Choose my PDF (or drop it here)')]
+      : id === 'pdf'
+        ? [tr('Glisse tes fichiers ici', 'Drop your files here'), tr('Touche ici pour choisir tes fichiers', 'Tap here to choose your files'), tr('ou clique pour les choisir', 'or click to choose them'), tr('Choisir mes fichiers (ou les glisser ici)', 'Choose my files (or drop them here)')]
+        : [tr('Glisse tes photos ici', 'Drop your photos here'), tr('Touche ici pour choisir tes photos', 'Tap here to choose your photos'), tr('ou clique pour les choisir', 'or click to choose them'), tr('Choisir mes photos (ou les glisser ici)', 'Choose my photos (or drop them here)')];
+    d.querySelector('b.desk').textContent = desk; d.querySelector('b.touch').textContent = touch;
+    d.querySelector('span.desk').textContent = sub; d.setAttribute('aria-label', aria);
   }
   const suivant = () => choisir((cur + 1) % CAS.length);
   function auto() { clearInterval(timer); timer = 0; if (!reduce && !paused && !stopped && !hold && shown && !document.hidden) timer = setInterval(suivant, 3600); }

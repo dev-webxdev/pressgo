@@ -42,9 +42,12 @@ export async function mergePdf(parts, onProgress = () => {}) {
       // un seul « copieur » pour les pages et les champs : un champ et sa case sur la page restent le même objet
       const copier = PDFObjectCopier.for(src.context, out.context);
       for (const page of src.getPages()) {
+        // la référence de la nouvelle page est réservée AVANT la copie : les cases de la page (/Annots) qui désignent
+        // leur page (/P) pointent ainsi vers elle, et non vers une copie en double, orpheline
+        const ref = out.context.nextRef();
+        copier.traversedObjects.set(page.ref, ref);
         const node = copier.copy(page.node);
-        const ref = out.context.register(node);
-        copier.traversedObjects.set(page.ref, ref); // une case qui désigne sa page (/P) désigne la nouvelle page
+        out.context.assign(ref, node);
         const copy = out.addPage(PDFPage.of(node, ref, out));
         // « Faire pivoter » : toutes les pages de ce PDF tournent d'un quart de tour par clic
         if (p.rot) copy.setRotation(degrees((((copy.getRotation().angle + p.rot) % 360) + 360) % 360));

@@ -115,7 +115,8 @@ class SiteTest extends TestCase
                 ->assertSee('href="https://webxdev.cloud/#pourquoi"', false)
                 ->assertDontSee('<a href="#">', false);
         }
-        $this->get('/')->assertSee('clique « Informations complémentaires », puis « Exécuter quand même »', false);
+        // guillemets avec espaces insécables : « … » ne se coupe pas en fin de ligne
+        $this->get('/')->assertSee("clique «\u{00A0}Informations complémentaires\u{00A0}», puis «\u{00A0}Exécuter quand même\u{00A0}»", false);
         $this->get('/en/index.html')->assertSee('click “More info”, then “Run anyway”', false);
     }
 

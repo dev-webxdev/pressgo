@@ -1,4 +1,4 @@
-// Page « Nous écrire ». Le message part directement au site PressGo : il arrive dans l'espace admin (Messages).
+// Page « Nous écrire ». Le message part directement au site PressGo : il arrive dans l'espace admin (Messages).
 // L'app Windows l'envoie à la même adresse, en ligne. S'il ne part pas : e-mail ou copie du message.
 import { $, toast, APP, EN, tr } from './common.js';
 const CONTACT_API = APP ? 'https://pressgo.webxdev.cloud/contact' : '/contact';
@@ -22,7 +22,7 @@ function render() {
   $('#techWrap').hidden = kind !== 'bug';
   $('#techPreview').hidden = kind !== 'bug' || !$('#tech').checked;
   $('#techPreview').textContent = tr('Ce qui sera ajouté : ', 'What will be added: ') + techInfo();
-  $('#msg').placeholder = kind === 'bug' ? tr('Ex : J\'ai mis 3 photos d\'iPhone, et la 2e reste bloquée sur « en cours ».', 'e.g. I added 3 iPhone photos, and the 2nd one is stuck on “working”.')
+  $('#msg').placeholder = kind === 'bug' ? tr('Ex : J\'ai mis 3 photos d\'iPhone, et la 2e reste bloquée sur « en cours ».', 'e.g. I added 3 iPhone photos, and the 2nd one is stuck on “working”.')
     : kind === 'idea' ? tr('Ex : Ce serait bien de pouvoir recadrer les photos.', 'e.g. It would be nice to crop photos.')
     : tr('Écris ici, avec tes mots.', 'Write here, in your own words.');
 }
@@ -32,7 +32,7 @@ function message() {
   if (kind === 'bug' && $('#tech').checked) b += `\n\n— ${tr('Infos techniques', 'Tech info')} —\n${techInfo()}`;
   return b;
 }
-// sujet de l'e-mail de secours : « [PressGo EN] Bug » pour un message venu des pages anglaises (réponse en anglais)
+// sujet de l'e-mail de secours : « [PressGo EN] Bug » pour un message venu des pages anglaises (réponse en anglais)
 const subject = () => `[PressGo${EN ? ' EN' : ''}] ${TYPE[kind] || 'Message'}`;
 
 async function copy(text, done) {

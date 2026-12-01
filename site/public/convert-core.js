@@ -33,7 +33,9 @@ export async function convertBlob(blob, opts) {
   const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {
     // « Faire pivoter » : un quart de tour par clic, appliqué avant la conversion (en plus du redressement automatique)
-    const src = opts.rot ? rotated(bmp, opts.rot) : bmp;
+    let src = opts.rot ? rotated(bmp, opts.rot) : bmp;
+    // « Rogner » : le cadre est donné dans l'image déjà redressée et tournée (voir cropRect)
+    if (opts.crop) src = cropped(src, opts.crop);
     return { ...(await convertBitmap(src, opts)), srcW: src.width, alpha: !/jpe?g/.test(blob.type) && hasAlpha(bmp) };
   } finally { bmp.close?.(); }
 }
@@ -47,6 +49,23 @@ function rotated(bmp, rot) {
   g.rotate((rot * Math.PI) / 180);
   g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
   return c;
+}
+
+/**
+ * Rectangle en pixels d'un recadrage { x, y, w, h } (fractions de 0 à 1 de l'image redressée puis tournée).
+ * Partagé avec l'aperçu « Avant » de la comparaison : les deux gardent exactement la même zone.
+ */
+export function cropRect(W, H, c) {
+  const sx = Math.min(W - 1, Math.max(0, Math.round(c.x * W))), sy = Math.min(H - 1, Math.max(0, Math.round(c.y * H)));
+  const sw = Math.max(1, Math.min(W, Math.round((c.x + c.w) * W)) - sx), sh = Math.max(1, Math.min(H, Math.round((c.y + c.h) * H)) - sy);
+  return [sx, sy, sw, sh];
+}
+/** La zone gardée de l'image (copie, l'original n'est pas touché). */
+function cropped(src, c) {
+  const [sx, sy, sw, sh] = cropRect(src.width, src.height, c);
+  const out = makeCanvas(sw, sh);
+  out.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+  return out;
 }
 
 /** L'image a-t-elle des zones transparentes ? (vérifié sur une petite copie, 64 px au plus) */

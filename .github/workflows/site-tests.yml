@@ -52,7 +52,7 @@ jobs:
         working-directory: .
         run: |
           node windows/copy-web.mjs
-          for f in index.html contact.html en/index.html en/contact.html lang.js manifest-en.webmanifest app.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js pdf-merge.js pdf-raster.js vendor/pdfjs.min.js vendor/pdfjs.worker.min.js vendor/pdf-lib.min.js; do
+          for f in index.html contact.html en/index.html en/contact.html lang.js manifest-en.webmanifest app.js crop.js common.js contact.js flux.js stats.js style.css icon.svg manifest.webmanifest heic2any.min.js pdf-merge.js pdf-raster.js vendor/pdfjs.min.js vendor/pdfjs.worker.min.js vendor/pdf-lib.min.js; do
             test -f "windows/dist/$f" || { echo "::error::windows/dist/$f manquant"; exit 1; }
           done
           for f in sw.js index.php statistiques.html; do

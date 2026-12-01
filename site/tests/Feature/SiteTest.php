@@ -107,6 +107,18 @@ class SiteTest extends TestCase
         $this->assertStringContainsString("id: 'recto'", file_get_contents(public_path('flux.js')));
     }
 
+    public function test_rogner(): void
+    {
+        $app = file_get_contents(public_path('app.js'));
+        foreach (["import { openCrop, loadImg } from './crop.js'", 'data-crop=', 'crop: it.crop || null', 'cropRect(W, H, crop)'] as $bout) {
+            $this->assertStringContainsString($bout, $app);
+        }
+        $this->assertStringContainsString('export async function openCrop(', file_get_contents(public_path('crop.js')));
+        $this->assertStringContainsString('export function cropRect(', file_get_contents(public_path('convert-core.js')));
+        // hors ligne : la fenêtre « Rogner » est gardée par le service worker
+        $this->assertStringContainsString("'crop.js'", file_get_contents(public_path('sw.js')));
+    }
+
     public function test_pied_de_page_et_aide_windows(): void
     {
         foreach (['/', '/contact.html', '/en/index.html', '/en/contact.html'] as $page) {
@@ -115,7 +127,8 @@ class SiteTest extends TestCase
                 ->assertSee('href="https://webxdev.cloud/#pourquoi"', false)
                 ->assertDontSee('<a href="#">', false);
         }
-        $this->get('/')->assertSee('clique « Informations complémentaires », puis « Exécuter quand même »', false);
+        // guillemets avec espaces insécables : « … » ne se coupe pas en fin de ligne
+        $this->get('/')->assertSee("clique «\u{00A0}Informations complémentaires\u{00A0}», puis «\u{00A0}Exécuter quand même\u{00A0}»", false);
         $this->get('/en/index.html')->assertSee('click “More info”, then “Run anyway”', false);
     }
 

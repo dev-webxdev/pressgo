@@ -82,4 +82,12 @@ class SiteContentTest extends TestCase
         SiteContent::flush();
         $this->get('/')->assertSee('C&#039;est quoi un fichier ZIP ?', false);
     }
+
+    public function test_titre_et_faq_a_jour_apres_les_migrations(): void
+    {
+        // la base installée avant la refonte gardait l'ancien titre et l'ancienne FAQ : les migrations les remettent à jour
+        $this->assertSame('Tes photos, prêtes à', SiteContent::hero()['title']);
+        $this->assertContains('Où est mon fichier ?', array_column(SiteContent::faq(), 'q'));
+        $this->get('/')->assertOk()->assertSee('Où est mon fichier ?')->assertDontSee('Que veux-tu faire avec tes photos');
+    }
 }

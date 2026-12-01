@@ -592,3 +592,6 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
 .files .thumb{transition:transform .25s}
 .cote{color:var(--txt);font-weight:600}
 .dl-share{width:100%;height:42px;margin-top:8px;font-size:15px}
+
+/* le bouton d'une carte ne se laisse pas écraser par un texte plus long (ex. carte de l'app Windows) */
+.box > .btn{flex-shrink:0;white-space:nowrap}

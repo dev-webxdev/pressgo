@@ -49,6 +49,25 @@ async fn fetch(url: &str) -> Result<Vec<u8>, String> {
     Ok(r.bytes().await.map_err(|e| e.to_string())?.to_vec())
 }
 
+/// Comme fetch, en signalant l'avancement (octets reçus, taille totale si connue) au fil du téléchargement.
+async fn fetch_progress(url: &str, mut on: impl FnMut(u64, u64)) -> Result<Vec<u8>, String> {
+    let mut r = http().get(url).send().await.map_err(|e| e.to_string())?;
+    r = r.error_for_status().map_err(|e| e.to_string())?;
+    let total = r.content_length().unwrap_or(0);
+    let mut out = Vec::with_capacity(total as usize);
+    let mut last = 0u64;
+    while let Some(chunk) = r.chunk().await.map_err(|e| e.to_string())? {
+        out.extend_from_slice(&chunk);
+        let done = out.len() as u64;
+        // pas plus d'un signal tous les 256 Ko : la page n'est pas inondée
+        if done - last >= 256 * 1024 || (total > 0 && done >= total) {
+            last = done;
+            on(done, total);
+        }
+    }
+    Ok(out)
+}
+
 async fn fetch_text(url: &str) -> Result<String, String> {
     String::from_utf8(fetch(url).await?).map_err(|e| e.to_string())
 }
@@ -137,7 +156,7 @@ fn swap_exe(exe: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// Télécharge la nouvelle version, vérifie tout et la met en place. L'appli continue de tourner.
-pub async fn install(current: &str) -> Result<(), String> {
+pub async fn install(current: &str, mut progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let exe = installed_exe().ok_or("appli non installée")?;
     if DONE.load(Ordering::Relaxed) {
         return Ok(());
@@ -148,7 +167,7 @@ pub async fn install(current: &str) -> Result<(), String> {
         return Err("pas de version plus récente".into());
     }
     let sig = fetch_text(&format!("{RAW}pressgo.exe.sig")).await?;
-    let bytes = fetch(&format!("{RAW}pressgo.exe")).await?;
+    let bytes = fetch_progress(&format!("{RAW}pressgo.exe"), &mut progress).await?;
     verify(&bytes, &sig, PUBKEY)?;
     if !sha256_hex(&bytes).eq_ignore_ascii_case(l.sha256.trim()) {
         return Err("l'exe ne correspond pas à la version annoncée".into());

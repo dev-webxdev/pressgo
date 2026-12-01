@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::ipc::{InvokeBody, Request};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
 /// Nom de fichier sûr pour Windows (sans dossier, sans caractères interdits ni noms réservés).
@@ -111,7 +111,13 @@ async fn check_update(app: AppHandle) -> Result<Option<update::UpdateMeta>, Stri
 /// La version vient de latest.json signé, jamais de la page.
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<(), String> {
-    update::install(&app.package_info().version.to_string()).await
+    let current = app.package_info().version.to_string();
+    // avancement du téléchargement pour la barre de la page : (octets reçus, taille totale ou 0)
+    let a = app.clone();
+    update::install(&current, move |done, total| {
+        let _ = a.emit("update-progress", (done, total));
+    })
+    .await
 }
 
 /// « Redémarrer » : ferme PressGo et le rouvre aussitôt, en nouvelle version.

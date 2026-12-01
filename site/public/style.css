@@ -681,3 +681,11 @@ aside.resume{border-left:1px solid var(--line);padding:22px 18px;display:flex;fl
   .crop-f .btn{flex:1;min-width:0;height:48px}
   .crop-f .ghost{flex:1}
 }
+
+/* app Windows : barre d'avancement du téléchargement de la mise à jour */
+.update-prog{display:block;width:100%;min-width:160px;height:4px;margin-top:6px;border-radius:4px;background:var(--line);overflow:hidden}
+.update-prog i{display:block;height:100%;width:0;border-radius:4px;background:var(--grad);transition:width .3s}
+.update-prog.vague i{width:35%;animation:updVague 1.2s ease-in-out infinite}
+@keyframes updVague{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+@media (prefers-reduced-motion:reduce){.update-prog.vague i{animation:none;width:100%;opacity:.5}}
+

@@ -1492,24 +1492,50 @@ function renderCount() {
 $('#countBtn').onclick = () => { stats.setOff(!stats.isOff()); renderCount(); toast(stats.isOff() ? tr('C’est noté : plus rien n’est compté sur cet appareil.', 'Got it: nothing is counted on this device anymore.') : tr('Merci ! Le comptage anonyme est remis.', 'Thanks! Anonymous counting is back on.'), 'info'); };
 renderCount();
 // App Windows : mise à jour automatique depuis GitHub (vérifiée par signature), sans fenêtre d'installation.
-// Trouvée et mise en place en arrière-plan : active au prochain lancement, ou tout de suite avec « Redémarrer ».
+// Annoncée dès qu'elle est trouvée, avec l'avancement du téléchargement ; active au prochain lancement,
+// ou tout de suite avec « Redémarrer ».
 async function checkUpdate() {
   const { invoke } = window.__TAURI__.core;
+  let u;
+  try { u = await invoke('check_update'); } catch { return; } // hors ligne ou GitHub injoignable : au prochain lancement
+  if (!u) return;
+  const bar = document.createElement('div');
+  bar.className = 'update-bar'; bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span class="update-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+    <span class="update-txt"><b></b><small></small><span class="update-prog" aria-hidden="true"><i></i></span></span>
+    <button type="button" class="update-go" hidden>${tr('Redémarrer', 'Restart')}</button><button type="button" class="update-x" aria-label="${tr('Plus tard', 'Later')}">×</button>`;
+  const title = bar.querySelector('b'), sub = bar.querySelector('small'), prog = bar.querySelector('.update-prog'), fill = prog.querySelector('i');
+  title.textContent = EN ? `PressGo ${u.version} found` : `PressGo ${u.version} trouvé`;
+  sub.textContent = tr('Téléchargement en cours… Tu peux continuer à travailler.', 'Downloading… You can keep working.');
+  bar.querySelector('.update-x').onclick = () => bar.remove();
+  document.body.appendChild(bar);
+  let stop = () => {};
   try {
-    const u = await invoke('check_update');
-    if (!u) return;
+    stop = await window.__TAURI__.event.listen('update-progress', (e) => {
+      const [done, total] = e.payload || [];
+      if (total > 0) { fill.style.width = Math.min(100, Math.round((done / total) * 100)) + '%'; prog.classList.remove('vague'); }
+    });
+  } catch { /* pas d'avancement : la barre reste en mouvement continu */ }
+  prog.classList.add('vague');
+  try {
     await invoke('install_update');
-    const bar = document.createElement('div');
-    bar.className = 'update-bar'; bar.setAttribute('role', 'status');
-    bar.innerHTML = `<span class="update-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
-      <span class="update-txt"><b>PressGo ${esc(u.version)} ${tr('est prêt', 'is ready')}</b><small>${tr('Il s’ouvrira au prochain lancement. Tes photos en cours sont gardées.', 'It will open next time you start the app. Your photos in progress are kept.')}</small></span>
-      <button type="button" class="update-go">${tr('Redémarrer', 'Restart')}</button><button type="button" class="update-x" aria-label="${tr('Plus tard', 'Later')}">×</button>`;
-    bar.querySelector('.update-go').onclick = () => { persist(); setTimeout(() => invoke('restart_app'), 900); };
-    bar.querySelector('.update-x').onclick = () => bar.remove();
-    document.body.appendChild(bar);
-  } catch { /* hors ligne ou GitHub injoignable : on réessaiera au prochain lancement */ }
+  } catch {
+    stop();
+    title.textContent = tr('Mise à jour pas encore possible', 'Update not possible yet');
+    sub.textContent = tr('On réessaiera au prochain lancement.', 'We’ll try again next time you start the app.');
+    prog.hidden = true;
+    return;
+  }
+  stop();
+  prog.hidden = true;
+  title.textContent = EN ? `PressGo ${u.version} is ready` : `PressGo ${u.version} est prêt`;
+  sub.textContent = tr('Il s’ouvrira au prochain lancement. Tes photos en cours sont gardées.', 'It will open next time you start the app. Your photos in progress are kept.');
+  const go = bar.querySelector('.update-go');
+  go.hidden = false;
+  go.onclick = () => { persist(); setTimeout(() => invoke('restart_app'), 900); };
+  if (!document.body.contains(bar)) document.body.appendChild(bar); // fermée pendant le téléchargement : on la remontre une fois prête
 }
-if (APP) setTimeout(checkUpdate, 4000);
+if (APP) setTimeout(checkUpdate, 1000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !APP) navigator.serviceWorker.register(new URL('./sw.js', import.meta.url)).catch(() => {}); // le même depuis en/
 
 // Pour les tests manuels dans la console.

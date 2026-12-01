@@ -95,7 +95,7 @@ class SiteTest extends TestCase
             ->assertSee('id="rectoNeed"', false)
             ->assertSee('id="dlShare" hidden>Partager</button>', false)
             ->assertSee('<strong>Recto/verso sur une page</strong>', false);
-        $this->get('/en/')->assertOk()
+        $this->get('/en/index.html')->assertOk()
             ->assertSee('data-case="recto"><i></i>Front &amp; back on one page</button>', false)
             ->assertSee('id="dlShare" hidden>Share</button>', false);
         $app = file_get_contents(public_path('app.js'));
@@ -109,14 +109,14 @@ class SiteTest extends TestCase
 
     public function test_pied_de_page_et_aide_windows(): void
     {
-        foreach (['/', '/contact.html', '/en/', '/en/contact.html'] as $page) {
+        foreach (['/', '/contact.html', '/en/index.html', '/en/contact.html'] as $page) {
             $this->get($page)->assertOk()
                 ->assertSee('href="https://webxdev.cloud/#outils"', false)
                 ->assertSee('href="https://webxdev.cloud/#pourquoi"', false)
                 ->assertDontSee('<a href="#">', false);
         }
         $this->get('/')->assertSee('clique « Informations complémentaires », puis « Exécuter quand même »', false);
-        $this->get('/en/')->assertSee('click “More info”, then “Run anyway”', false);
+        $this->get('/en/index.html')->assertSee('click “More info”, then “Run anyway”', false);
     }
 
     public function test_les_noms_des_choix_sont_les_memes_partout(): void
